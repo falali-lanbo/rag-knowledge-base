@@ -1,0 +1,15 @@
+# RAG 知识库系统依赖（已锁定顶层版本）
+# 公共
+python-dotenv==1.2.4
+openai==3.76.1
+
+# 建库与 Embedding
+pypdf==7.4.2
+langchain==1.7.1
+chromadb==1.5.9
+
+# 界面
+streamlit==1.69.0
+
+# 评测
+rank-bm25==0.2.2
