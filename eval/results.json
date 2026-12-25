@@ -1,6 +1,6 @@
 {
   "config": {
-    "generated_at": "2026-12-24 12:53:05",
+    "generated_at": "2026-12-25 12:51:43",
     "embedding_model": "text-embedding-v3",
     "embedding_dim": 1024,
     "llm_model": "deepseek-chat",
@@ -18,18 +18,19 @@
       },
       "G2": {
         "retriever": "HybridRetriever",
-        "fusion": "RRF",
+        "fusion": "weighted RRF",
         "rrf_k": 60,
-        "candidate_k": 20,
-        "top_k": 5,
-        "weight_reserved": 0.5
+        "candidate_k": 50,
+        "vector_weight": 0.9,
+        "bm25_weight": 0.1,
+        "top_k": 5
       },
       "G3": {
         "retriever": "RerankRetriever",
         "base": "G2",
         "rerank_model": "gte-rerank-v2",
-        "candidate_k": 5,
-        "top_k": 3
+        "candidate_k": 20,
+        "top_k": 5
       }
     }
   },
@@ -45,12 +46,12 @@
       "recall_hits": 12,
       "mrr": 0.6765,
       "refusal_accuracy": 1.0,
-      "false_refusal_rate": 0.1176,
-      "answer_accuracy": 0.8235,
+      "false_refusal_rate": 0.1765,
+      "answer_accuracy": 0.7647,
       "verdicts": {
-        "correct": 14,
+        "correct": 13,
         "partial": 1,
-        "wrong": 2,
+        "wrong": 3,
         "unknown": 0
       },
       "invalid_citations": 0,
@@ -58,21 +59,21 @@
     },
     "G2": {
       "group": "G2",
-      "label": "BM25 + 向量（RRF k=60）Top5",
+      "label": "BM25 + 向量（加权 RRF k=60）Top5",
       "retriever": "HybridRetriever",
       "top_k": 5,
       "answerable_count": 17,
       "refusal_count": 3,
-      "recall": 0.7647,
-      "recall_hits": 13,
-      "mrr": 0.5353,
+      "recall": 0.8235,
+      "recall_hits": 14,
+      "mrr": 0.6265,
       "refusal_accuracy": 1.0,
-      "false_refusal_rate": 0.1176,
+      "false_refusal_rate": 0.0588,
       "answer_accuracy": 0.8824,
       "verdicts": {
         "correct": 15,
-        "partial": 0,
-        "wrong": 2,
+        "partial": 1,
+        "wrong": 1,
         "unknown": 0
       },
       "invalid_citations": 0,
@@ -80,20 +81,20 @@
     },
     "G3": {
       "group": "G3",
-      "label": "G2 Top5 + gte-rerank-v2 精排 Top3",
+      "label": "G2 Top20 + gte-rerank-v2 精排 Top5",
       "retriever": "RerankRetriever",
-      "top_k": 3,
+      "top_k": 5,
       "answerable_count": 17,
       "refusal_count": 3,
-      "recall": 0.7647,
-      "recall_hits": 13,
-      "mrr": 0.7059,
+      "recall": 0.8824,
+      "recall_hits": 15,
+      "mrr": 0.7471,
       "refusal_accuracy": 1.0,
-      "false_refusal_rate": 0.0588,
-      "answer_accuracy": 0.7647,
+      "false_refusal_rate": 0.0,
+      "answer_accuracy": 0.9412,
       "verdicts": {
-        "correct": 13,
-        "partial": 3,
+        "correct": 16,
+        "partial": 0,
         "wrong": 1,
         "unknown": 0
       },
@@ -130,18 +131,19 @@
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，RAGAS 评估框架关注的三个质量维度分别是：\n\n- **Faithfulness（忠实性）**：指生成的答案应当以给定的上下文为依据（grounded in the given context），以避免幻觉，并确保检索到的上下文能够作为生成答案的佐证（justification）。\n- **Answer Relevance（答案相关性）**：指生成的答案应当针对实际提出的问题（address the actual question that was provided）。\n- **Context Relevance（上下文相关性）**：指检索到的上下文应当是聚焦的（focused），包含尽可能少的多余内容。\n\n资料中另一处也概括了这三点：faithfulness 即答案是否基于检索到的上下文，answer relevance 即答案是否回应了问题，context relevance 即检索到的上下文是否足够聚焦。\n\n[paper:RAGAS-2309.15217:3:21][paper:RAGAS-2309.15217:3:22][paper:RAGAS-2309.15217:5:47]",
+      "answer": "根据资料，RAGAS 评估框架关注的三个质量维度分别是：\n\n- **Faithfulness（忠实性）**：指生成的答案应当以给定的上下文为依据（grounded in the given context），以避免幻觉，并确保检索到的上下文能够作为生成答案的佐证。资料还指出，RAG 系统常用于对生成文本与所依据来源的事实一致性要求很高的领域，例如法律领域。\n\n- **Answer Relevance（答案相关性）**：指生成的答案应当针对实际提出的问题，即答案要回应所给的问题。 另一份资料也表述为：生成的答案需与所提问题直接相关，有效回应核心询问。\n\n- **Context Relevance（上下文相关性）**：指检索到的上下文应当是聚焦的（focused），尽可能少包含无关内容。 资料中另一处将其表述为“检索到的上下文是否足够聚焦”。\n\n[paper:RAGAS-2309.15217:3:21][paper:RAGAS-2309.15217:3:22][paper:RAG-Survey-2312.10997:12:132][paper:RAGAS-2309.15217:5:47]",
       "refused": false,
       "citations": [
         "paper:RAGAS-2309.15217:3:21",
         "paper:RAGAS-2309.15217:3:22",
+        "paper:RAG-Survey-2312.10997:12:132",
         "paper:RAGAS-2309.15217:5:47"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "三个维度的定义与标准答案完全一致，表述准确",
+        "reason": "三个维度的定义与标准答案一致，补充细节不影响正确性",
         "auto": true
       },
       "human_verdict": null,
@@ -160,33 +162,34 @@
       "top_k": 5,
       "retrieved_ids": [
         "paper:RAGAS-2309.15217:5:47",
-        "paper:RAG-Survey-2312.10997:12:131",
+        "paper:RAGAS-2309.15217:3:21",
+        "paper:RAG-Survey-2312.10997:12:132",
         "paper:RAGAS-2309.15217:5:45",
-        "paper:RAGAS-2309.15217:5:40",
-        "paper:RAG-Survey-2312.10997:15:152"
+        "paper:RAG-Survey-2312.10997:12:131"
       ],
       "retrieved_scores": [
-        0.031054,
-        0.031025,
-        0.030777,
-        0.030331,
-        0.030282
+        0.016009,
+        0.015725,
+        0.015619,
+        0.015578,
+        0.015224
       ],
-      "hit": false,
-      "first_hit_rank": null,
-      "reciprocal_rank": 0.0,
-      "answer": "根据资料，RAGAS 评估框架中的三个指标含义如下：\n\n- **Faithfulness（忠实度）**：答案是否基于检索到的上下文（即答案是否有检索上下文作为依据）。\n- **Answer Relevance（答案相关性）**：答案是否针对问题作出回应（是否回答了该问题）。\n- **Context Relevance（上下文相关性）**：检索到的上下文是否足够聚焦（资料中另表述为评估检索上下文的精确性与特异性，确保相关性并减少无关内容带来的处理成本）。\n\n资料还指出，RAGAS 提出的这些指标与人工判断的一致性高于基线方法，其中忠实度预测总体高度准确，答案相关性的一致性相对较低。\n\n[paper:RAGAS-2309.15217:5:47][paper:RAG-Survey-2312.10997:12:131][paper:RAGAS-2309.15217:5:45]",
+      "hit": true,
+      "first_hit_rank": 2,
+      "reciprocal_rank": 0.5,
+      "answer": "根据资料，RAGAS 评估框架关注的三个质量维度含义如下：\n\n- **Faithfulness（忠实度）**：指生成的答案应当以给定的检索上下文为依据（grounded in the given context），以避免幻觉，并确保检索到的上下文能够作为生成答案的正当依据。资料还指出，答案忠实性要求生成的答案与检索上下文保持一致、避免矛盾。\n- **Answer Relevance（答案相关性）**：指答案是否针对所提出的问题（does the answer address the question）；资料进一步说明，它要求生成的答案与所提问题直接相关，有效回应核心询问。\n- **Context Relevance（上下文相关性）**：指检索到的上下文是否足够聚焦（sufficiently focused）；资料还说明，它评估检索上下文的精确性与特异性，确保相关性并减少无关内容带来的处理成本。\n\n[paper:RAGAS-2309.15217:3:21][paper:RAG-Survey-2312.10997:12:132][paper:RAGAS-2309.15217:5:47][paper:RAG-Survey-2312.10997:12:131]",
       "refused": false,
       "citations": [
+        "paper:RAGAS-2309.15217:3:21",
+        "paper:RAG-Survey-2312.10997:12:132",
         "paper:RAGAS-2309.15217:5:47",
-        "paper:RAG-Survey-2312.10997:12:131",
-        "paper:RAGAS-2309.15217:5:45"
+        "paper:RAG-Survey-2312.10997:12:131"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "三个指标含义均与标准答案一致，补充细节不扣分",
+        "reason": "三个维度定义与标准答案一致，补充细节不改变要点",
         "auto": true
       },
       "human_verdict": null,
@@ -202,31 +205,36 @@
         "paper:RAGAS-2309.15217:3:21",
         "paper:RAGAS-2309.15217:3:22"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "paper:RAGAS-2309.15217:5:47",
         "paper:RAGAS-2309.15217:5:40",
-        "paper:RAG-Survey-2312.10997:12:131"
+        "paper:RAGAS-2309.15217:5:48",
+        "paper:RAG-Survey-2312.10997:12:131",
+        "paper:RAGAS-2309.15217:3:21"
       ],
       "retrieved_scores": [
-        0.7447,
-        0.582,
-        0.3979
+        0.7445,
+        0.5824,
+        0.4751,
+        0.3979,
+        0.3828
       ],
-      "hit": false,
-      "first_hit_rank": null,
-      "reciprocal_rank": 0.0,
-      "answer": "根据资料，RAGAS 评估框架中的三个指标含义如下：\n\n- **faithfulness（忠实度）**：指答案是否基于检索到的上下文，即“is the answer grounded in the retrieved context”。\n- **answer relevance（答案相关性）**：指答案是否针对问题作答，即“does the answer address the question”。\n- **context relevance（上下文相关性）**：指检索到的上下文是否足够聚焦，即“is the retrieved context sufficiently focused”。\n\n资料还指出，context relevance 评估检索上下文的精确性与特异性，确保相关性并减少无关内容带来的处理成本；answer faithfulness 则从生成角度评估答案的忠实程度。\n\n[paper:RAGAS-2309.15217:5:47][paper:RAG-Survey-2312.10997:12:131]",
+      "hit": true,
+      "first_hit_rank": 5,
+      "reciprocal_rank": 0.2,
+      "answer": "根据资料，RAGAS 评估框架关注三个质量维度：\n\n- **Faithfulness（忠实度）**：指答案应当以给定的检索上下文为依据（grounded in the given context），以避免幻觉，并确保检索到的上下文能够作为生成答案的依据。\n- **Answer relevance（答案相关性）**：指答案是否针对所提问题作出回应（does the answer address the question）。\n- **Context relevance（上下文相关性）**：指检索到的上下文是否足够聚焦（sufficiently focused）；资料另处也将其描述为评估检索上下文的精确性与特异性，确保相关性并减少无关内容带来的处理成本。\n\n[paper:RAGAS-2309.15217:5:47][paper:RAGAS-2309.15217:3:21][paper:RAG-Survey-2312.10997:12:131]",
       "refused": false,
       "citations": [
         "paper:RAGAS-2309.15217:5:47",
+        "paper:RAGAS-2309.15217:3:21",
         "paper:RAG-Survey-2312.10997:12:131"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "三个指标含义与标准答案一致，补充细节不改变要点",
+        "reason": "三个维度的定义与标准答案一致，补充细节不改变要点",
         "auto": true
       },
       "human_verdict": null,
@@ -260,7 +268,7 @@
       "hit": false,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法回答该问题。资料中仅提到 Ragas 是一个面向 RAG 流水线的无参考评估框架，并提及“三个不同方面”（three different aspects）以及评估结果在 faithfulness 和 answer relevance 上与人类判断较为一致，但并未明确列出这三个评估维度的具体名称与完整定义，因此无法据此确定 RAGAS 从哪几个维度评估 RAG 系统。缺少的资料是：RAGAS 论文中明确列举其三个评估维度（如各维度名称及说明）的段落。",
+      "answer": "根据现有资料无法回答该问题。资料中仅提到 Ragas 是一个面向 RAG 流水线的无参考评估框架，并提及“三个不同方面（three different aspects）”以及“faithfulness 和 answer relevance”两项指标，但未明确列出这三个评估维度的完整名称与定义，因此无法确定 RAGAS 具体从哪几个维度评估 RAG 系统。缺少资料中关于这三个评估方面的完整列举内容。",
       "refused": true,
       "citations": [],
       "invalid_citations": [],
@@ -288,20 +296,20 @@
         "paper:RAGAS-2309.15217:5:48",
         "paper:RAGAS-2309.15217:1:0",
         "paper:RAGAS-2309.15217:1:9",
-        "paper:RAG-Survey-2312.10997:14:143",
-        "paper:RAG-Survey-2312.10997:1:2"
+        "paper:RAG-Survey-2312.10997:2:14",
+        "paper:RAG-Survey-2312.10997:12:125"
       ],
       "retrieved_scores": [
-        0.032266,
-        0.032258,
-        0.031025,
-        0.029851,
-        0.028139
+        0.016341,
+        0.016129,
+        0.015801,
+        0.015149,
+        0.015066
       ],
       "hit": false,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法回答该问题。资料中仅提到 Ragas 是一个面向 RAG 流水线的无参考评估框架，并提及“三个质量方面”（three considered quality aspects），以及在 WikiEval 上的评估中特别提到 faithfulness 和 answer relevance 两项与人类判断较为一致；但资料未明确列出这三个维度的完整名称与定义，因此无法据此给出完整的维度清单。缺少的是对 Ragas 所评估的三个质量方面的具体说明。",
+      "answer": "根据现有资料无法回答该问题。资料中仅提到 Ragas 是一个面向 RAG 流水线的无参考评估框架，并提及评估了“三个不同方面”（three different aspects），但未具体列出这三个维度的名称；仅在结论处提到预测结果与人类判断在“faithfulness”和“answer relevance”上较为一致，不足以确定完整的评估维度清单。缺少资料中明确列举 Ragas 评估维度的内容。",
       "refused": true,
       "citations": [],
       "invalid_citations": [],
@@ -324,30 +332,36 @@
         "paper:RAGAS-2309.15217:3:21",
         "paper:RAGAS-2309.15217:3:22"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "paper:RAGAS-2309.15217:1:0",
         "paper:RAGAS-2309.15217:5:48",
-        "paper:RAGAS-2309.15217:1:9"
+        "paper:RAGAS-2309.15217:1:1",
+        "paper:RAG-Survey-2312.10997:1:10",
+        "paper:RAG-Survey-2312.10997:12:125"
       ],
       "retrieved_scores": [
-        0.7429,
+        0.7432,
         0.4751,
-        0.1963
+        0.2978,
+        0.2075,
+        0.202
       ],
       "hit": false,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法完整回答该问题。资料中仅提到 Ragas 评估“三个不同的方面”（three different aspects），并明确提及其中两个维度：faithfulness（忠实性）和 answer relevance（答案相关性），但第三个维度的名称在给定资料中未出现，因此无法给出完整的三个维度列表。\n\n[paper:RAGAS-2309.15217:5:48]",
+      "answer": "根据现有资料无法完整回答该问题。资料中仅提到 Ragas 是一个面向 RAG 管线的无参考评估框架，并指出评估 RAG 架构需要考虑多个维度（如检索系统识别相关且聚焦的上下文段落的能力等），但资料中并未完整列出 Ragas 具体从哪几个维度进行评估；资料中出现的“three different aspects”“three considered quality aspects”等表述也未在给定切片中说明这三个方面的具体名称。缺少对 Ragas 评估维度具体名称的明确描述。\n\n[paper:RAGAS-2309.15217:1:0][paper:RAGAS-2309.15217:1:1][paper:RAGAS-2309.15217:5:48]",
       "refused": false,
       "citations": [
+        "paper:RAGAS-2309.15217:1:0",
+        "paper:RAGAS-2309.15217:1:1",
         "paper:RAGAS-2309.15217:5:48"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
-        "verdict": "partial",
-        "reason": "答对忠实度与答案相关性两维度，但遗漏上下文相关性且未给出完整三维度",
+        "verdict": "wrong",
+        "reason": "未给出忠实度、答案相关性、上下文相关性三个维度，属拒答",
         "auto": true
       },
       "human_verdict": null,
@@ -380,19 +394,14 @@
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据现有资料，只能部分回答 WikiEval 数据集的构建方式：\n\n- 由于作者未发现可用于验证指标与人类评估一致性的公开数据集，因此新建了一个数据集，称为 WikiEval（资料中亦写作 WikiEval4）。\n- 构建时首先选取了 50 个 Wikipedia 页面，这些页面涵盖 2022 年初以来发生的事件；选取时优先考虑近期有编辑的页面。\n- 资料提到“对于这 50 个页面，我们……”后内容被截断，因此每个页面具体如何生成问答/上下文实例、如何收集人类标注等细节无法从现有资料得知。\n- 另据资料，WikiEval 包含人类对三个方面的判断：faithfulness（答案是否基于检索到的上下文）、answer relevance（答案是否回应问题）和 context relevance（检索到的上下文是否足够聚焦）；每个 WikiEval 实例要求模型比较两个答案或两个上下文片段，并以模型偏好与人类标注者偏好的一致比例（accuracy）报告结果。\n\n缺少的信息：50 个页面之后的具体构建步骤（如问题生成、上下文片段构造、标注流程与标注者数量等）在给定资料中被截断，无法回答。\n\n[paper:RAGAS-2309.15217:4:33][paper:RAGAS-2309.15217:5:47][paper:RAGAS-2309.15217:5:48][paper:RAGAS-2309.15217:5:41]",
-      "refused": false,
-      "citations": [
-        "paper:RAGAS-2309.15217:4:33",
-        "paper:RAGAS-2309.15217:5:47",
-        "paper:RAGAS-2309.15217:5:48",
-        "paper:RAGAS-2309.15217:5:41"
-      ],
+      "answer": "根据现有资料，只能部分回答 WikiEval 数据集的构建方式：\n\n- 由于作者未发现可用于验证指标与人类评估一致性的公开数据集，因此自行创建了一个新数据集，称为 WikiEval。\n- 构建时首先选取了 50 个 Wikipedia 页面，这些页面涵盖自 2022 年初以来发生的事件；在选取时优先考虑近期有编辑的页面。\n- 资料提到“对于这 50 个页面，我们……”（For each of the 50 pages, we t...），但后续具体构建步骤在给定切片中被截断，无法获知。\n- 另据资料，WikiEval 包含针对三个方面的**人类判断**（faithfulness、answer relevance、context relevance），且每个 WikiEval 实例要求模型比较两个答案或两个上下文片段，通过模型偏好与人类标注者偏好的一致率（accuracy）来评估。\n\n因此，关于 50 个页面之后的具体标注流程、问题生成方式等细节，根据现有资料无法回答，缺少该部分原文内容。",
+      "refused": true,
+      "citations": [],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
-        "verdict": "correct",
-        "reason": "答出50个维基页面、覆盖2022年以来事件、优先近期编辑，与标准答案一致",
+        "verdict": "wrong",
+        "reason": "资料内题被拒答",
         "auto": true
       },
       "human_verdict": null,
@@ -410,29 +419,31 @@
       "top_k": 5,
       "retrieved_ids": [
         "paper:RAGAS-2309.15217:5:48",
-        "paper:RAGAS-2309.15217:5:41",
         "paper:RAGAS-2309.15217:5:47",
-        "paper:RAGAS-2309.15217:1:9",
-        "paper:RAGAS-2309.15217:1:0"
+        "paper:RAGAS-2309.15217:5:41",
+        "paper:RAGAS-2309.15217:4:33",
+        "paper:RAGAS-2309.15217:1:9"
       ],
       "retrieved_scores": [
-        0.031746,
-        0.030331,
-        0.029287,
-        0.029199,
-        0.02901
+        0.015873,
+        0.015832,
+        0.015533,
+        0.014754,
+        0.014685
       ],
-      "hit": false,
-      "first_hit_rank": null,
-      "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法回答该问题。资料中仅提到 WikiEval 是一个包含人类对三个维度（faithfulness、answer relevance、context relevance）判断的数据集，且每个 WikiEval 实例要求模型比较两个答案或两个上下文片段，但未说明该数据集的具体构建方法（如数据来源、采样方式、标注流程等）。",
-      "refused": true,
-      "citations": [],
+      "hit": true,
+      "first_hit_rank": 4,
+      "reciprocal_rank": 0.25,
+      "answer": "根据现有资料，WikiEval 数据集的构建方式只能部分得知：作者因未发现可用于该目的的公开数据集，故新建了 WikiEval 数据集；构建时首先选取了 50 个维基百科页面，这些页面涵盖 2022 年初以来发生的事件，选取时优先考虑近期有编辑的页面。资料在此处被截断（“For each of the 50 pages, we t…”），因此后续具体构建步骤（如如何生成问题、答案与上下文片段，以及人工标注流程）在给定资料中未完整呈现，无法进一步说明。\n\n[paper:RAGAS-2309.15217:4:33]",
+      "refused": false,
+      "citations": [
+        "paper:RAGAS-2309.15217:4:33"
+      ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
-        "verdict": "wrong",
-        "reason": "资料内题被拒答",
+        "verdict": "correct",
+        "reason": "答出50个维基页面、覆盖2022年以来事件、优先近期编辑，与标准答案一致",
         "auto": true
       },
       "human_verdict": null,
@@ -447,28 +458,35 @@
       "gold_chunk_ids": [
         "paper:RAGAS-2309.15217:4:33"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "paper:RAGAS-2309.15217:5:47",
+        "paper:RAGAS-2309.15217:4:33",
         "paper:RAGAS-2309.15217:5:48",
-        "paper:RAGAS-2309.15217:1:0"
+        "paper:RAGAS-2309.15217:1:0",
+        "paper:RAGAS-2309.15217:5:40"
       ],
       "retrieved_scores": [
         0.3058,
+        0.2713,
         0.2431,
-        0.1993
+        0.1993,
+        0.1936
       ],
-      "hit": false,
-      "first_hit_rank": null,
-      "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法回答该问题。资料中仅提到 WikiEval 是一个包含人类对三个评估维度（faithfulness、answer relevance、context relevance）判断的数据集，但未说明其具体构建方法（如数据来源、采样方式、标注流程等）。缺少关于 WikiEval 构建过程的资料。",
-      "refused": true,
-      "citations": [],
+      "hit": true,
+      "first_hit_rank": 2,
+      "reciprocal_rank": 0.5,
+      "answer": "根据现有资料，WikiEval 数据集的构建方式只能部分还原：\n\n- 由于作者未发现可用于验证指标与人工评估一致性的公开数据集，因此新建了该数据集，命名为 WikiEval。\n- 构建时首先选取了 50 个维基百科页面，这些页面涵盖 2022 年初以来发生的事件；在挑选页面时优先选择近期有编辑的页面。\n- 资料还提到，对于少数没有任何反向链接（back-links）的页面，改用 ChatGPT 来补全给定上下文。\n\n资料中关于“对每个页面具体做了什么”的后续描述被截断（原文止于“For each of the 50 pages, we t…”），因此标注流程、问题生成方式等细节无法从现有资料得知。\n\n[paper:RAGAS-2309.15217:4:33][paper:RAGAS-2309.15217:5:40]",
+      "refused": false,
+      "citations": [
+        "paper:RAGAS-2309.15217:4:33",
+        "paper:RAGAS-2309.15217:5:40"
+      ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
-        "verdict": "wrong",
-        "reason": "资料内题被拒答",
+        "verdict": "correct",
+        "reason": "准确答出50个维基页面、覆盖2022年以来事件、优先近期编辑页面，与标准答案一致",
         "auto": true
       },
       "human_verdict": null,
@@ -511,7 +529,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "三个阶段名称与标准答案完全一致",
+        "reason": "准确列出三个阶段名称，与标准答案一致",
         "auto": true
       },
       "human_verdict": null,
@@ -529,33 +547,33 @@
       "top_k": 5,
       "retrieved_ids": [
         "paper:RAG-Survey-2312.10997:1:2",
-        "paper:RAG-Survey-2312.10997:2:17",
-        "paper:RAG-Survey-2312.10997:4:28",
+        "paper:RAG-Survey-2312.10997:1:9",
         "paper:RAG-Survey-2312.10997:16:166",
-        "paper:RAG-Survey-2312.10997:2:18"
+        "paper:RAG-Survey-2312.10997:4:28",
+        "paper:RAG-Survey-2312.10997:2:17"
       ],
       "retrieved_scores": [
-        0.032522,
-        0.030798,
-        0.030536,
-        0.030366,
-        0.029727
+        0.016367,
+        0.015751,
+        0.015735,
+        0.015361,
+        0.01502
       ],
       "hit": true,
-      "first_hit_rank": 2,
-      "reciprocal_rank": 0.5,
-      "answer": "根据资料，RAG 综述将 RAG 的发展划分为三个阶段：Naive RAG（朴素 RAG）、Advanced RAG（高级 RAG）和 Modular RAG（模块化 RAG）。资料指出，这一划分对应 RAG 研究范式的持续演进，其中 Advanced RAG 和 Modular RAG 是针对 Naive RAG 的不足而发展起来的，每一阶段都是对前一阶段的渐进式增强。\n\n[paper:RAG-Survey-2312.10997:2:17][paper:RAG-Survey-2312.10997:2:18][paper:RAG-Survey-2312.10997:16:166]",
+      "first_hit_rank": 5,
+      "reciprocal_rank": 0.2,
+      "answer": "根据资料，RAG 综述将 RAG 的发展划分为三个阶段：Naive RAG（朴素 RAG）、Advanced RAG（高级 RAG）和 Modular RAG（模块化 RAG）。资料指出，这三个范式各自代表对前一范式的渐进式增强；其中 Naive RAG 主要由索引、检索和生成三部分组成，Advanced RAG 围绕检索前与检索后提出多种优化策略但仍保持链式结构，Modular RAG 则继承并发展前者，整体灵活性更强。\n\n[paper:RAG-Survey-2312.10997:2:17][paper:RAG-Survey-2312.10997:4:28][paper:RAG-Survey-2312.10997:16:166]",
       "refused": false,
       "citations": [
         "paper:RAG-Survey-2312.10997:2:17",
-        "paper:RAG-Survey-2312.10997:2:18",
+        "paper:RAG-Survey-2312.10997:4:28",
         "paper:RAG-Survey-2312.10997:16:166"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "准确列出三个阶段名称，与标准答案一致",
+        "reason": "准确列出Naive、Advanced、Modular三阶段，与标准答案一致",
         "auto": true
       },
       "human_verdict": null,
@@ -570,32 +588,35 @@
       "gold_chunk_ids": [
         "paper:RAG-Survey-2312.10997:2:17"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "paper:RAG-Survey-2312.10997:2:17",
-        "paper:RAG-Survey-2312.10997:16:166",
-        "paper:RAG-Survey-2312.10997:1:2"
+        "paper:RAG-Survey-2312.10997:1:9",
+        "paper:RAG-Survey-2312.10997:1:6",
+        "paper:RAG-Survey-2312.10997:2:12",
+        "paper:RAG-Survey-2312.10997:16:166"
       ],
       "retrieved_scores": [
         0.7158,
-        0.2795,
-        0.2451
+        0.3861,
+        0.3558,
+        0.3502,
+        0.2795
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，RAG 综述将 RAG 的发展划分为三个阶段：Naive RAG（朴素 RAG）、Advanced RAG（高级 RAG）和 Modular RAG（模块化 RAG）。资料指出这三个阶段各自代表对前一阶段的渐进式增强。\n\n[paper:RAG-Survey-2312.10997:2:17][paper:RAG-Survey-2312.10997:16:166][paper:RAG-Survey-2312.10997:1:2]",
+      "answer": "根据资料，RAG 综述将 RAG 的发展划分为三个阶段：Naive RAG（朴素 RAG）、Advanced RAG（高级 RAG）和 Modular RAG（模块化 RAG）。资料指出这三个范式各自代表对前一阶段的渐进式增强。\n\n[paper:RAG-Survey-2312.10997:2:17][paper:RAG-Survey-2312.10997:16:166]",
       "refused": false,
       "citations": [
         "paper:RAG-Survey-2312.10997:2:17",
-        "paper:RAG-Survey-2312.10997:16:166",
-        "paper:RAG-Survey-2312.10997:1:2"
+        "paper:RAG-Survey-2312.10997:16:166"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "准确列出三个阶段名称，与标准答案一致",
+        "reason": "三个阶段名称与标准答案完全一致",
         "auto": true
       },
       "human_verdict": null,
@@ -629,17 +650,18 @@
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，Reranking（重排）在 RAG 系统中是对检索到的内容做进一步处理的一种方式：其基本作用是对文档片段（document chunks）重新排序，把最相关的结果排在最前面，从而有效缩小整体文档池；它在信息检索中兼具“增强器”和“过滤器”的双重作用，为语言模型提供更精细的输入，以便进行更精确的处理。\n\n常见的实现方式包括：\n1. **基于规则的方法**：依赖预定义的指标，如多样性（Diversity）、相关性（Relevance）和 MRR。\n2. **基于模型的方法**：如 BERT 系列的 Encoder-Decoder 模型（例如 SpanBERT）、专门的重排模型（如 Cohere rerank、bge-reranker-large），以及通用大语言模型（如 GPT）。\n\n[paper:RAG-Survey-2312.10997:10:100][paper:RAG-Survey-2312.10997:10:101]",
+      "answer": "根据资料，Reranking（重排）在 RAG 系统中是对检索到的内容做进一步处理的一种方式：其基本作用是对文档片段（document chunks）重新排序，把最相关的结果排在最前面，从而有效缩减整体文档池；它在信息检索中兼具“增强器”和“过滤器”的双重作用，为语言模型提供更精细的输入，以便进行更精确的处理。\n\n常见的实现方式包括：\n1. **基于规则的方法**：依赖预定义的指标，如多样性（Diversity）、相关性（Relevance）和 MRR。\n2. **基于模型的方法**：如 BERT 系列的 Encoder-Decoder 模型（例如 SpanBERT）、专门的重排模型（如 Cohere rerank、bge-reranker-large），以及通用大语言模型（如 GPT）。\n\n此外，学习笔记中补充了一种实践思路：先用成本较低的召回拿到一批候选（Top20~50，甚至前一步的 Top5），再用交叉编码器对“问题-片段”成对打分精排，最后取 Top3 送给大模型；其特点是准确但较慢（每个候选都要过一次模型），因此只适合对少量候选做精排，常见开源重排模型有 bge-reranker 系列，云端也有 Rerank API。\n\n[paper:RAG-Survey-2312.10997:10:100][paper:RAG-Survey-2312.10997:10:101][note:检索与重排学习笔记:0:1]",
       "refused": false,
       "citations": [
         "paper:RAG-Survey-2312.10997:10:100",
-        "paper:RAG-Survey-2312.10997:10:101"
+        "paper:RAG-Survey-2312.10997:10:101",
+        "note:检索与重排学习笔记:0:1"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "定义与两类实现方式均与标准答案一致，仅BERT表述略有出入",
+        "reason": "准确说明重排定义、增强与过滤作用，并列出规则与模型两类常见实现方式",
         "auto": true
       },
       "human_verdict": null,
@@ -664,16 +686,16 @@
         "note:检索与重排学习笔记:0:0"
       ],
       "retrieved_scores": [
-        0.032787,
-        0.032258,
-        0.031498,
-        0.03009,
-        0.029958
+        0.016393,
+        0.016129,
+        0.015848,
+        0.014774,
+        0.014263
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，RAG 综述中对 Reranking（重排）的定义是：重排本质上是对文档切片（document chunks）重新排序，把最相关的结果排在最前面，从而有效缩小整体文档池；它在信息检索中具有双重作用，既是增强器（enhancer）也是过滤器（filter），为语言模型提供更精细的输入以便更精确地处理 。\n\n综述中提到的常见实现方式包括 ：\n1. **基于规则的方法**：依赖预定义的指标，如多样性（Diversity）、相关性（Relevance）和 MRR；\n2. **基于模型的方法**：如 BERT 系列的 Encoder-Decoder 模型（例如 SpanBERT）；\n3. **专用重排模型**：如 Cohere rerank、bge-reranker-large；\n4. **通用大语言模型**：如 GPT。\n\n[paper:RAG-Survey-2312.10997:10:100][paper:RAG-Survey-2312.10997:10:101]",
+      "answer": "根据资料，RAG 综述中对 Reranking（重排）的说明如下：\n\n**定义与作用**：Reranking 本质上是对文档切片（document chunks）重新排序，把最相关的结果排在最前面，从而有效缩减整体文档池；它在信息检索中兼具“增强器”和“过滤器”的双重作用，为语言模型提供更精细的输入，以便进行更精确的处理。\n\n**常见实现方式**（综述列举）：\n1. **基于规则的方法**：依赖预定义的指标，如多样性（Diversity）、相关性（Relevance）和 MRR；\n2. **基于模型的方法**：如 BERT 系列的 Encoder-Decoder 模型（例如 SpanBERT）；\n3. **专用重排模型**：如 Cohere rerank、bge-reranker-large；\n4. **通用大语言模型**：如 GPT。\n\n[paper:RAG-Survey-2312.10997:10:100][paper:RAG-Survey-2312.10997:10:101]",
       "refused": false,
       "citations": [
         "paper:RAG-Survey-2312.10997:10:100",
@@ -683,7 +705,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "定义与常见实现方式均与标准答案一致，仅补充细节",
+        "reason": "定义、增强与过滤作用及规则/模型/专用重排/大模型等实现方式均与标准答案一致",
         "auto": true
       },
       "human_verdict": null,
@@ -699,31 +721,36 @@
         "paper:RAG-Survey-2312.10997:10:100",
         "paper:RAG-Survey-2312.10997:10:101"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "paper:RAG-Survey-2312.10997:10:100",
         "note:检索与重排学习笔记:0:1",
-        "note:RAG入门笔记:0:0"
+        "paper:RAG-Survey-2312.10997:4:31",
+        "note:RAG入门笔记:0:0",
+        "paper:RAG-Survey-2312.10997:10:101"
       ],
       "retrieved_scores": [
         0.6103,
         0.2208,
-        0.1833
+        0.1851,
+        0.1833,
+        0.1795
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据现有资料，RAG 综述中对 Reranking（重排）的说明如下：\n\n**定义与作用**：Reranking 本质上是对文档块（document chunks）重新排序，把最相关的结果排在最前面，从而有效缩减整体文档池；它在信息检索中具有双重作用，既是增强器（enhancer）也是过滤器（filter），为语言模型提供更精细的输入以进行更精确的处理。\n\n**实现方式**：资料中提到，Reranking 可以使用基于规则的方法（rule-based methods）来执行，这些方法依赖于预先定义的内容……（原文在此处截断，后续内容未提供）。\n\n需要说明的是，综述切片中关于实现方式的描述在“rule-based methods that depend on predefined m…”处中断，因此**根据现有资料无法完整回答“有哪些常见实现方式”**——缺少综述中该段落后续关于其他重排方法（如模型类方法）的具体内容。\n\n补充（来自学习笔记，非综述原文）：笔记中提到一种常见做法是先用便宜的召回拿一批候选（Top20~50），再用交叉编码器对“问题-片段”成对打分精排，最后取 Top3 送给大模型；常见开源重排模型有 bge-reranker 系列，云端也有 Rerank API。但这属于笔记内容，并非 RAG 综述的表述。\n\n[paper:RAG-Survey-2312.10997:10:100][note:检索与重排学习笔记:0:1]",
+      "answer": "根据资料，RAG 综述中对 Reranking（重排）的描述如下：\n\n**定义与作用**：Reranking 本质上是对文档块（document chunks）重新排序，把最相关的结果排到最前面，从而有效缩减整体文档池；它在信息检索中兼具“增强器”和“过滤器”的双重作用，为语言模型提供更精炼的输入，以便进行更精确的处理。综述还指出，重排是检索后处理（post-retrieval）阶段的主要方法之一，其关键策略是把最相关的内容重新定位到提示词（prompt）的边缘位置；因为把所有相关文档直接喂给 LLM 会导致信息过载，无关内容会稀释对关键细节的关注。该思路已在 LlamaIndex、LangChain、HayStack 等框架中实现。\n\n**常见实现方式**（综述列举）：\n1. 基于规则的方法：依赖预定义的指标，如 Diversity（多样性）、Relevance（相关性）、MRR；\n2. 基于模型的方法：如 BERT 系列的 Encoder-Decoder 模型（例如 SpanBERT）；\n3. 专用重排模型：如 Cohere rerank、bge-reranker-large；\n4. 通用大语言模型：如 GPT。\n\n[paper:RAG-Survey-2312.10997:10:100][paper:RAG-Survey-2312.10997:10:101][paper:RAG-Survey-2312.10997:4:31]",
       "refused": false,
       "citations": [
         "paper:RAG-Survey-2312.10997:10:100",
-        "note:检索与重排学习笔记:0:1"
+        "paper:RAG-Survey-2312.10997:10:101",
+        "paper:RAG-Survey-2312.10997:4:31"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
-        "verdict": "partial",
-        "reason": "定义与作用答对，但实现方式仅答规则法，遗漏模型类方法（BERT、专用重排模型、大模型）",
+        "verdict": "correct",
+        "reason": "定义、增强与过滤作用及规则/模型/专用重排/大模型等实现方式均与标准答案一致",
         "auto": true
       },
       "human_verdict": null,
@@ -765,7 +792,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "准确答出直接依赖原始查询、提问难精确、查询不谨慎致检索差及问题复杂表述不佳等要点",
+        "reason": "准确答出直接依赖原始查询、提问难、查询不谨慎致检索差及问题复杂表述不佳等要点",
         "auto": true
       },
       "human_verdict": null,
@@ -782,33 +809,32 @@
       ],
       "top_k": 5,
       "retrieved_ids": [
-        "paper:RAG-Survey-2312.10997:2:18",
-        "paper:RAG-Survey-2312.10997:4:28",
-        "paper:RAG-Survey-2312.10997:1:2",
+        "paper:RAG-Survey-2312.10997:8:80",
+        "paper:RAG-Survey-2312.10997:3:23",
         "paper:RAG-Survey-2312.10997:3:26",
-        "paper:RAG-Survey-2312.10997:8:80"
+        "paper:RAG-Survey-2312.10997:2:18",
+        "paper:RAG-Survey-2312.10997:4:28"
       ],
       "retrieved_scores": [
-        0.032018,
-        0.031281,
-        0.030798,
-        0.030159,
-        0.029907
+        0.016105,
+        0.015886,
+        0.015714,
+        0.015702,
+        0.015249
       ],
       "hit": true,
-      "first_hit_rank": 5,
-      "reciprocal_rank": 0.2,
-      "answer": "根据资料，Naive RAG 在查询方面的主要挑战是：它直接依赖用户的原始查询作为检索基础，而提出精确清晰的问题本身很困难，不谨慎的查询会导致检索效果不佳；有时问题本身复杂、语言组织不佳，还存在语言复杂性方面的困难。此外，资料还提到，基于原始查询的单次检索可能不足以获取充分的上下文信息。\n\n[paper:RAG-Survey-2312.10997:8:80][paper:RAG-Survey-2312.10997:3:26]",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0,
+      "answer": "根据资料，Naive RAG 在查询方面的一个主要挑战是：它直接依赖用户的原始查询作为检索基础，而提出精确、清晰的问题本身很困难，不谨慎的查询会导致检索效果不佳；有时问题本身复杂、语言组织不佳。资料还提到另一困难与语言复杂性有关，但该处文本被截断，无法完整获知。\n\n[paper:RAG-Survey-2312.10997:8:80]",
       "refused": false,
       "citations": [
-        "paper:RAG-Survey-2312.10997:8:80",
-        "paper:RAG-Survey-2312.10997:3:26"
+        "paper:RAG-Survey-2312.10997:8:80"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "准确复述了直接依赖原始查询、提问难、查询不谨慎及语言表达困难等要点",
+        "reason": "准确答出直接依赖原始查询、提问难、查询不谨慎致检索差及问题复杂表述不佳等要点",
         "auto": true
       },
       "human_verdict": null,
@@ -823,21 +849,25 @@
       "gold_chunk_ids": [
         "paper:RAG-Survey-2312.10997:8:80"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "paper:RAG-Survey-2312.10997:8:80",
+        "paper:RAG-Survey-2312.10997:3:23",
         "paper:RAG-Survey-2312.10997:2:18",
+        "paper:RAG-Survey-2312.10997:2:17",
         "paper:RAG-Survey-2312.10997:3:26"
       ],
       "retrieved_scores": [
         0.4912,
-        0.3034,
-        0.1954
+        0.3347,
+        0.3036,
+        0.2246,
+        0.1955
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，Naive RAG 在查询方面的一个主要挑战是：它直接依赖用户的原始查询作为检索基础，而提出精确、清晰的问题本身很困难，不谨慎的查询会导致检索效果不佳；有时问题本身复杂、语言组织不佳。资料还提到另一困难与语言复杂性有关，但该处文本被截断，无法完整获知具体内容。\n\n[paper:RAG-Survey-2312.10997:8:80]",
+      "answer": "根据资料，Naive RAG 在查询方面的一个主要挑战是：它直接依赖用户的原始查询作为检索基础，而提出精确、清晰的问题本身很困难，不谨慎的查询会导致检索效果不佳；有时问题本身复杂、语言组织也不够好。资料还提到另一方面的困难与语言复杂性有关（原文在此处被截断）。\n\n[paper:RAG-Survey-2312.10997:8:80]",
       "refused": false,
       "citations": [
         "paper:RAG-Survey-2312.10997:8:80"
@@ -846,7 +876,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "准确答出直接依赖原始查询、提问难、查询不谨慎致检索差及问题复杂表述不佳等要点",
+        "reason": "准确答出直接依赖原始查询、提问难精确、查询不谨慎致检索差及问题复杂表述不规范等要点",
         "auto": true
       },
       "human_verdict": null,
@@ -907,21 +937,21 @@
       "retrieved_ids": [
         "paper:RAG-Survey-2312.10997:12:122",
         "paper:RAG-Survey-2312.10997:12:123",
-        "paper:RAG-Survey-2312.10997:17:179",
-        "paper:RAG-Lewis-2005.11401:2:11",
-        "paper:RAG-Survey-2312.10997:11:118"
+        "paper:RAG-Lewis-2005.11401:6:52",
+        "paper:RAG-Lewis-2005.11401:7:63",
+        "paper:RAGAS-2309.15217:1:0"
       ],
       "retrieved_scores": [
-        0.032787,
-        0.031754,
-        0.027693,
-        0.027222,
-        0.016129
+        0.016393,
+        0.016079,
+        0.014286,
+        0.014063,
+        0.013846
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，Self-RAG 引入的 reflection tokens 有两类：“retrieve”和“critic”。\n\n[paper:RAG-Survey-2312.10997:12:122]",
+      "answer": "根据资料，Self-RAG 引入的 reflection tokens 有两类：“retrieve” 和 “critic”。\n\n[paper:RAG-Survey-2312.10997:12:122]",
       "refused": false,
       "citations": [
         "paper:RAG-Survey-2312.10997:12:122"
@@ -930,7 +960,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "准确答出retrieve与critic两类，与标准答案一致",
+        "reason": "准确答出 retrieve 与 critic 两类，与标准答案一致",
         "auto": true
       },
       "human_verdict": null,
@@ -945,16 +975,20 @@
       "gold_chunk_ids": [
         "paper:RAG-Survey-2312.10997:12:122"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "paper:RAG-Survey-2312.10997:12:122",
         "paper:RAG-Survey-2312.10997:17:179",
-        "paper:RAG-Survey-2312.10997:12:123"
+        "paper:RAG-Survey-2312.10997:12:123",
+        "paper:RAG-Lewis-2005.11401:3:20",
+        "paper:RAG-Lewis-2005.11401:3:17"
       ],
       "retrieved_scores": [
-        0.7892,
+        0.7888,
         0.1633,
-        0.1604
+        0.1603,
+        0.1404,
+        0.1391
       ],
       "hit": true,
       "first_hit_rank": 1,
@@ -1002,7 +1036,7 @@
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，RAG-Sequence 与 RAG-Token 两种模型的核心区别在于对检索文档（潜在变量）的边际化方式不同：\n\n1. **边际化的粒度不同**：RAG 对潜在文档采用 top-K 近似边际化，可以按“每个输出”进行（假设同一篇文档负责生成所有 token），也可以按“每个 token”进行（不同文档负责不同 token）。RAG-Sequence 属于前者，RAG-Token 属于后者。\n\n2. **RAG-Sequence**：使用同一篇检索文档生成完整序列；技术上把检索文档视为单个潜在变量并对其边际化，以得到 seq2seq 概率。\n\n3. **RAG-Token**：可以基于不同的文档预测每个目标 token；可视为标准的自回归 seq2seq 生成器，其转移概率为 p′θ(yi|x,y1:i−1) = ∑_{z∈top-k(p(·|x))} pη(zi|x)pθ(yi|x,zi,y1:i−1)。\n\n4. **解码方式不同**：测试时两者近似 arg max_y p(y|x) 的方式不同。RAG-Token 可把上述转移概率代入标准 beam decoder 解码；而 RAG-Sequence 的似然 p(y|x) 不能分解为常规的逐 token 似然，因此需要不同的近似方式（资料在此处截断，未给出具体做法）。\n\n5. **表现差异**：在 Jeopardy 问题生成任务上，RAG-Token 优于 RAG-Sequence（两者均优于 BART）；在生成多样性上，RAG-Sequence 的生成比 RAG-Token 更多样，且两者都显著比 BART 更多样。\n\n[paper:RAG-Lewis-2005.11401:2:11][paper:RAG-Lewis-2005.11401:3:18][paper:RAG-Lewis-2005.11401:4:27][paper:RAG-Lewis-2005.11401:6:51][paper:RAG-Lewis-2005.11401:7:63]",
+      "answer": "根据资料，RAG-Sequence 与 RAG-Token 的核心区别在于对检索文档（潜在变量）的边际化方式：\n\n1. **边际化粒度不同**：RAG 对潜在文档做 top-K 近似边际化时，有两种方式——按输出整体（per-output basis，假设同一文档负责所有 token）或按 token（per-token basis，不同文档负责不同 token）。RAG-Sequence 属于前者，RAG-Token 属于后者。\n\n2. **RAG-Sequence**：使用同一篇检索文档生成完整序列；技术上把检索文档视为单一潜在变量并对其边际化，以得到 seq2seq 概率。\n\n3. **RAG-Token**：可以基于不同文档预测每个目标 token；可视为标准的自回归 seq2seq 生成器，其转移概率为 p′θ(yi|x,y1:i−1) = ∑_{z∈top-k(p(·|x))} pη(zi|x)pθ(yi|x,zi,y1:i−1)。\n\n4. **解码方式不同**：测试时两者近似 arg max_y p(y|x) 的方式不同。RAG-Token 可将上述转移概率代入标准 beam decoder 解码；而 RAG-Sequence 的似然 p(y|x) 不能分解为常规的逐 token 似然，因此需要不同的近似方式（资料此处被截断，未给出完整细节）。\n\n5. **表现差异**：在 Jeopardy 问题生成任务上，RAG-Token 优于 RAG-Sequence（两者均优于 BART）；在生成多样性上，RAG-Sequence 的生成比 RAG-Token 更多样，且两者都显著比 BART 更多样。\n\n[paper:RAG-Lewis-2005.11401:2:11][paper:RAG-Lewis-2005.11401:3:18][paper:RAG-Lewis-2005.11401:4:27][paper:RAG-Lewis-2005.11401:6:51][paper:RAG-Lewis-2005.11401:7:63]",
       "refused": false,
       "citations": [
         "paper:RAG-Lewis-2005.11401:2:11",
@@ -1015,7 +1049,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "准确说明RAG-Sequence用同一文档生成整段序列、RAG-Token按token用不同文档，要点一致",
+        "reason": "准确说明RAG-Sequence整段序列用同一文档、RAG-Token逐token用不同文档，核心区别一致",
         "auto": true
       },
       "human_verdict": null,
@@ -1033,34 +1067,36 @@
       ],
       "top_k": 5,
       "retrieved_ids": [
-        "paper:RAG-Lewis-2005.11401:4:27",
         "paper:RAG-Lewis-2005.11401:3:18",
+        "paper:RAG-Lewis-2005.11401:4:27",
+        "paper:RAG-Lewis-2005.11401:7:63",
         "paper:RAG-Lewis-2005.11401:6:51",
-        "note:RAG入门笔记:0:0",
         "paper:RAG-Lewis-2005.11401:8:71"
       ],
       "retrieved_scores": [
-        0.032258,
-        0.031545,
-        0.031258,
-        0.030478,
-        0.03031
+        0.016269,
+        0.016129,
+        0.015512,
+        0.015433,
+        0.014971
       ],
       "hit": true,
-      "first_hit_rank": 2,
-      "reciprocal_rank": 0.5,
-      "answer": "根据资料，两种模型的核心区别在于生成时使用检索文档的方式不同：\n\n- **RAG-Sequence**：使用**同一篇**检索到的文档来生成**整个序列**。技术上，它把检索到的文档视为一个单一的隐变量，通过边缘化该隐变量来得到 seq2seq 概率。其似然 p(y|x) 不会分解为常规的逐 token 似然，因此解码方式与 RAG-Token 不同。\n- **RAG-Token**：可以基于**不同的文档**预测**每一个目标 token**。它可以看作标准的自回归 seq2seq 生成器，其转移概率为 p′θ(yi|x,y1:i−1) = ∑_{z∈top-k(p(·|x))} pη(zi|x)pθ(yi|x,zi,y1:i−1)，解码时可将其代入标准 beam decoder。\n\n此外，资料还提到在 Jeopardy 问题生成任务上，RAG-Token 的表现优于 RAG-Sequence（两者均优于 BART 的 Q-BLEU-1）。\n\n[paper:RAG-Lewis-2005.11401:3:18][paper:RAG-Lewis-2005.11401:4:27][paper:RAG-Lewis-2005.11401:6:51]",
+      "first_hit_rank": 1,
+      "reciprocal_rank": 1.0,
+      "answer": "根据现有资料，RAG-Sequence 与 RAG-Token 两种模型的区别主要体现在以下几个方面：\n\n1. **文档使用方式不同**：RAG-Sequence 模型使用同一篇检索到的文档来生成完整序列，技术上把检索到的文档视为一个单一的隐变量，通过边缘化得到 seq2seq 概率；而 RAG-Token 模型可以基于不同的文档预测每个目标 token。\n\n2. **解码方式不同**：测试时两者需要不同的方式来近似 arg max_y p(y|x)。RAG-Token 可视为标准的自回归 seq2seq 生成器，其转移概率为 p′_θ(y_i|x,y_1:i−1) = ∑_{z∈top-k(p(·|x))} p_η(z_i|x) p_θ(y_i|x,z_i,y_1:i−1)，可直接代入标准 beam decoder 解码；而 RAG-Sequence 的似然 p(y|x) 不能分解为常规的逐 token 似然，因此无法这样处理。\n\n3. **生成多样性不同**：RAG-Sequence 的生成比 RAG-Token 更多样，且两者都显著比 BART 更多样，无需任何促进多样性的解码手段。\n\n4. **任务表现不同**：在 Jeopardy 问题生成任务上，RAG-Token 的表现优于 RAG-Sequence（两者在 Q-BLEU-1 上都优于 BART）。\n\n5. **对检索文档数量的反应不同**：在开放域 QA 中，RAG-Token 的性能在检索 10 篇文档时达到峰值；检索更多文档会提高 RAG-Token 的 Rouge-L 但牺牲 Bleu-1，而这一效应在 RAG-Sequence 上不那么明显。\n\n[paper:RAG-Lewis-2005.11401:3:18][paper:RAG-Lewis-2005.11401:4:27][paper:RAG-Lewis-2005.11401:7:63][paper:RAG-Lewis-2005.11401:6:51][paper:RAG-Lewis-2005.11401:8:71]",
       "refused": false,
       "citations": [
         "paper:RAG-Lewis-2005.11401:3:18",
         "paper:RAG-Lewis-2005.11401:4:27",
-        "paper:RAG-Lewis-2005.11401:6:51"
+        "paper:RAG-Lewis-2005.11401:7:63",
+        "paper:RAG-Lewis-2005.11401:6:51",
+        "paper:RAG-Lewis-2005.11401:8:71"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "准确说明RAG-Sequence用同一文档生成整段序列，RAG-Token可逐token用不同文档，要点一致",
+        "reason": "准确说明RAG-Sequence用同一文档生成整段序列、RAG-Token可逐token用不同文档，核心区别一致",
         "auto": true
       },
       "human_verdict": null,
@@ -1076,25 +1112,31 @@
         "paper:RAG-Lewis-2005.11401:3:17",
         "paper:RAG-Lewis-2005.11401:3:18"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "paper:RAG-Lewis-2005.11401:3:18",
         "paper:RAG-Lewis-2005.11401:4:27",
-        "paper:RAG-Lewis-2005.11401:6:51"
+        "paper:RAG-Lewis-2005.11401:7:63",
+        "paper:RAG-Lewis-2005.11401:6:51",
+        "paper:RAG-Lewis-2005.11401:3:17"
       ],
       "retrieved_scores": [
-        0.5716,
+        0.5723,
         0.394,
-        0.2963
+        0.3054,
+        0.2963,
+        0.2891
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据现有资料，两种模型的区别主要体现在以下方面：\n\n1. **生成时使用的检索文档不同**：RAG-Token 可以基于不同的文档预测每个目标 token；而 RAG-Sequence 使用同一篇检索文档生成完整序列，在技术上把检索文档视为单个隐变量，通过边缘化得到 seq2seq 概率。\n\n2. **解码方式不同**：测试时两者近似 arg max_y p(y|x) 的方式不同。RAG-Token 可视为标准的自回归 seq2seq 生成器，其转移概率为 p′_θ(y_i|x,y_{1:i−1}) = ∑_{z∈top-k(p(·|x))} p_η(z_i|x) p_θ(y_i|x,z_i,y_{1:i−1})，可直接代入标准 beam decoder 解码；而 RAG-Sequence 的似然 p(y|x) 不能分解为常规的逐 token 似然，因此需要不同的近似方式（资料在此处截断，未给出具体做法）。\n\n3. **任务表现**：在 Jeopardy 问题生成任务上，RAG-Token 优于 RAG-Sequence，且两者在 Q-BLEU-1 上都优于 BART。\n\n[paper:RAG-Lewis-2005.11401:3:18][paper:RAG-Lewis-2005.11401:4:27][paper:RAG-Lewis-2005.11401:6:51]",
+      "answer": "根据资料，RAG 论文提出两种模型，区别在于对潜在检索文档（latent document）的边缘化方式不同：\n\n1. **RAG-Sequence**：使用同一篇检索文档来预测每个目标 token，即用同一篇检索文档生成完整序列。技术上，它把检索文档视为单个潜在变量，通过边缘化得到 seq2seq 概率。在解码时，其似然 p(y|x) 不会分解为常规的逐 token 似然，因此需要与 RAG-Token 不同的近似 arg max_y p(y|x) 的方式。\n\n2. **RAG-Token**：可以基于不同的文档预测每个目标 token。它可以看作标准的自回归 seq2seq 生成器，其转移概率为 p′_θ(y_i|x, y_{1:i−1}) = ∑_{z∈top-k(p(·|x))} p_η(z_i|x) p_θ(y_i|x, z_i, y_{1:i−1})；解码时可将该转移概率代入标准 beam decoder。\n\n此外，资料还提到两者在生成多样性上的差异：RAG-Sequence 的生成比 RAG-Token 更多样，且两者都显著比 BART 更多样，无需任何促进多样性的解码。在 Jeopardy 问题生成任务上，RAG-Token 的表现优于 RAG-Sequence。\n\n[paper:RAG-Lewis-2005.11401:3:17][paper:RAG-Lewis-2005.11401:3:18][paper:RAG-Lewis-2005.11401:4:27][paper:RAG-Lewis-2005.11401:7:63][paper:RAG-Lewis-2005.11401:6:51]",
       "refused": false,
       "citations": [
+        "paper:RAG-Lewis-2005.11401:3:17",
         "paper:RAG-Lewis-2005.11401:3:18",
         "paper:RAG-Lewis-2005.11401:4:27",
+        "paper:RAG-Lewis-2005.11401:7:63",
         "paper:RAG-Lewis-2005.11401:6:51"
       ],
       "invalid_citations": [],
@@ -1134,18 +1176,17 @@
       "hit": false,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据资料，in-batch negatives 的思路是：在训练时复用同一批次（batch）中已有的负例，而不是为每个问题新建负例。资料指出，in-batch negative training 是一种简单且内存高效的方式，可以复用批次中已有的负例，从而产生更多（问题，段落）配对、增加训练样本数量，这可能有助于模型取得好的性能；因此准确率会随着批次大小的增大而持续提升。资料还提到，这一技巧此前已在 full batch 设置和 mini-batch 设置中被使用，并被证明是学习双编码器模型、提升训练样本数量的有效策略。此外，DPR 主实验所用的模型即采用 in-batch negative 设置训练，batch size 为 128。\n\n[paper:DPR-2004.04906:6:53][paper:DPR-2004.04906:4:31][paper:DPR-2004.04906:5:42]",
+      "answer": "根据资料，in-batch negatives 的思路是：在训练时复用同一批次（batch）中已有的负例，而不是为每个问题新建负例。资料指出，in-batch negative training 是一种简单且内存高效的方式，可以复用批次中已有的负例，从而产生更多（问题，段落）配对、增加训练样本数量，这可能有助于模型取得好的性能；因此准确率会随着 batch size 增大而持续提升。资料还提到，in-batch negatives 这一技巧此前已在 full batch 设置中使用，近来也被用于 mini-batch，并被证明是学习 dual-encoder 模型、提升训练样本数量的有效策略。此外，资料说明 in-batch 训练与从整个训练集取 gold negative passages 的关键区别在于负例来自同一批次还是整个训练集。\n\n[paper:DPR-2004.04906:6:53][paper:DPR-2004.04906:4:31]",
       "refused": false,
       "citations": [
         "paper:DPR-2004.04906:6:53",
-        "paper:DPR-2004.04906:4:31",
-        "paper:DPR-2004.04906:5:42"
+        "paper:DPR-2004.04906:4:31"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
         "verdict": "partial",
-        "reason": "未点明用同batch其他问题的正例段落作负例，且称准确率随batch增大持续提升不准确",
+        "reason": "未点明其他问题的正例段落被当作本问题负例这一核心机制，且称准确率随batch size持续提升不准确",
         "auto": true
       },
       "human_verdict": null,
@@ -1162,34 +1203,33 @@
       ],
       "top_k": 5,
       "retrieved_ids": [
-        "paper:DPR-2004.04906:6:56",
-        "paper:DPR-2004.04906:9:86",
         "paper:DPR-2004.04906:5:42",
+        "paper:DPR-2004.04906:9:86",
+        "paper:DPR-2004.04906:6:56",
         "paper:DPR-2004.04906:4:31",
-        "paper:DPR-2004.04906:3:28"
+        "paper:DPR-2004.04906:6:53"
       ],
       "retrieved_scores": [
-        0.032266,
-        0.031754,
-        0.031545,
-        0.03101,
-        0.030622
+        0.016269,
+        0.016079,
+        0.015925,
+        0.015601,
+        0.015145
       ],
-      "hit": true,
-      "first_hit_rank": 5,
-      "reciprocal_rank": 0.2,
-      "answer": "根据资料，in-batch negatives 的思路是：在一个 mini-batch 中有 B 个问题，每个问题关联一个相关段落（gold passage），训练时把同一 mini-batch 中其他问题的 gold passages 复用为当前问题的负例。资料指出，这种“复用同一 batch 中 gold passages 作为负例”的做法既能提高计算效率，又能取得很好的性能；该技巧此前已在 full batch 设置中使用，近期也被用于 mini-batch，并被证明是学习 dual-encoder 模型、增加训练样本数量的有效策略。资料还提到，DPR 最佳模型使用同一 mini-batch 的 gold passages 加一个 BM25 负例，主实验中的 DPR 模型采用 in-batch negative 设置、batch size 为 128。\n\n[paper:DPR-2004.04906:3:28][paper:DPR-2004.04906:4:31][paper:DPR-2004.04906:5:42]",
+      "hit": false,
+      "first_hit_rank": null,
+      "reciprocal_rank": 0.0,
+      "answer": "根据资料，in-batch negatives 的思路是：在训练时复用同一批次（batch）中已有的负例，而不是为每个问题新建负例。资料指出，in-batch negative training 是一种简单且内存高效的方式，可以复用批次中已有的负例，从而产生更多（问题，段落）配对、增加训练样本数量，这可能有助于模型取得良好性能；因此准确率会随着批次大小增大而持续提升。资料还提到，这一技巧此前已在 full batch 设置和 mini-batch 设置中被使用，并被证明是学习双编码器模型、提升训练样本数量的有效策略。此外，资料说明 in-batch 训练与另一种设置的关键区别在于 gold negative passages 是来自同一批次还是来自整个训练集。\n\n[paper:DPR-2004.04906:6:53][paper:DPR-2004.04906:4:31]",
       "refused": false,
       "citations": [
-        "paper:DPR-2004.04906:3:28",
-        "paper:DPR-2004.04906:4:31",
-        "paper:DPR-2004.04906:5:42"
+        "paper:DPR-2004.04906:6:53",
+        "paper:DPR-2004.04906:4:31"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
-        "verdict": "correct",
-        "reason": "准确说明同一batch其他问题的正例段落复用为负例，并提及高效与效果好",
+        "verdict": "partial",
+        "reason": "答出复用批次内负例，但未说明其他问题的正例段落充当负例这一核心机制",
         "auto": true
       },
       "human_verdict": null,
@@ -1204,31 +1244,36 @@
       "gold_chunk_ids": [
         "paper:DPR-2004.04906:3:28"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "paper:DPR-2004.04906:5:42",
         "paper:DPR-2004.04906:3:28",
-        "paper:DPR-2004.04906:4:31"
+        "paper:DPR-2004.04906:4:31",
+        "paper:DPR-2004.04906:6:53",
+        "paper:DPR-2004.04906:9:86"
       ],
       "retrieved_scores": [
         0.5926,
         0.4022,
-        0.3969
+        0.3969,
+        0.2923,
+        0.1945
       ],
       "hit": true,
       "first_hit_rank": 2,
       "reciprocal_rank": 0.5,
-      "answer": "根据资料，in-batch negatives 的思路是：假设一个 mini-batch 中有 B 个问题，每个问题都关联一个相关段落（gold passage），然后把同一 mini-batch 中其他问题的 gold passages 复用为当前问题的负样本。资料指出，这种复用同一 batch 中 gold passages 作为负样本的做法既能提高计算效率，又能取得很好的性能；该技巧此前已在 full batch 设置中使用，后来也被用于 mini-batch，并被证明是学习 dual-encoder 模型的有效策略，可以增加训练样本数量。资料还提到，最佳模型使用同一 mini-batch 的 gold passages 加一个 BM25 负样本。\n\n[paper:DPR-2004.04906:3:28][paper:DPR-2004.04906:4:31]",
+      "answer": "根据资料，DPR 训练中的 in-batch negatives 思路是：在一个 mini-batch 中有 B 个问题，每个问题都关联一个相关（gold）段落；训练时把同一 mini-batch 中其他问题的 gold 段落复用为当前问题的负例。资料指出，这种做法计算高效，同时能取得很好的性能；其关键区别在于 gold 负例是来自同一 batch 还是整个训练集。资料还说明，in-batch negative 训练是一种简单且内存高效的方式，可以复用 batch 中已有的负例而不必创建新负例，从而产生更多训练对、增加训练样本数量，这可能有助于模型性能；因此准确率会随着 batch size 增大而持续提升。资料提到，DPR 主实验所用模型采用 in-batch negative 设置，batch size 为 128；最佳模型使用同一 mini-batch 的 gold 段落外加一个 BM25 负例段落。\n\n[paper:DPR-2004.04906:3:28][paper:DPR-2004.04906:6:53][paper:DPR-2004.04906:5:42]",
       "refused": false,
       "citations": [
         "paper:DPR-2004.04906:3:28",
-        "paper:DPR-2004.04906:4:31"
+        "paper:DPR-2004.04906:6:53",
+        "paper:DPR-2004.04906:5:42"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "准确说明同batch其他问题正例段落作负例，并提及高效与效果好",
+        "reason": "准确说明同一batch其他问题的正例段落作负例，并指出高效、效果好",
         "auto": true
       },
       "human_verdict": null,
@@ -1261,7 +1306,7 @@
       "hit": true,
       "first_hit_rank": 2,
       "reciprocal_rank": 0.5,
-      "answer": "根据资料，DPR 与 BM25 的检索效果对比如下：\n\n1. **整体表现**：除 SQuAD 外，DPR 在所有数据集上均持续优于 BM25；当 k 较小时差距尤其明显，例如在 Natural Questions 上 top-20 准确率为 78.4% vs. 59.1%。\n\n2. **定性差异**：BM25 这类词匹配方法对高选择性的关键词和短语敏感，但难以捕捉词汇变体或语义关系；DPR 更擅长语义表示，能更好地捕捉词汇变体或语义关系，但可能缺乏足够能力表示罕见出现的显著短语。资料还举例说明：在第一个例子中，BM25 得分最高的段落是不相关的，尽管 England、Ireland 等关键词多次出现；相比之下 DPR 能返回相关结果。\n\n3. **组合方法**：论文还提出 BM25+DPR，即分别用 BM25 和 DPR 获得 top-2000 段落，再用 BM25(q,p) + λ·sim(q,p) 对并集重排序，λ = 1.1（基于开发集检索准确率确定）。\n\n[paper:DPR-2004.04906:5:45][paper:DPR-2004.04906:7:61][paper:DPR-2004.04906:12:115][paper:DPR-2004.04906:12:116][paper:DPR-2004.04906:5:44]",
+      "answer": "根据资料，DPR 与 BM25 的检索效果对比如下：\n\n1. **整体表现**：除 SQuAD 外，DPR 在所有数据集上均持续优于 BM25；当 k 较小时差距尤其明显，例如在 Natural Questions 上 top-20 准确率为 78.4% vs. 59.1%。\n\n2. **定性差异**：BM25 这类词匹配方法对高度选择性的关键词和短语敏感，但无法很好地捕捉词汇变体或语义关系；DPR 擅长语义表示，但可能缺乏足够能力表示罕见出现的显著短语。资料举例说明：在第一个例子中，BM25 得分最高的段落是不相关的，尽管 England 和 Ireland 等关键词多次出现；相比之下 DPR 能返回相关结果。\n\n3. **组合方法**：资料还提到 BM25+DPR 方法，即分别用 BM25 和 DPR 获得 top-2000 段落，再用 BM25(q,p) + λ·sim(q,p) 对并集重排序，λ=1.1（基于开发集检索准确率确定）。\n\n[paper:DPR-2004.04906:5:45][paper:DPR-2004.04906:7:61][paper:DPR-2004.04906:12:115][paper:DPR-2004.04906:12:116][paper:DPR-2004.04906:5:44]",
       "refused": false,
       "citations": [
         "paper:DPR-2004.04906:5:45",
@@ -1292,35 +1337,35 @@
       "top_k": 5,
       "retrieved_ids": [
         "paper:DPR-2004.04906:7:61",
+        "paper:DPR-2004.04906:5:45",
+        "paper:DPR-2004.04906:12:115",
         "paper:DPR-2004.04906:5:44",
-        "paper:DPR-2004.04906:8:72",
-        "paper:DPR-2004.04906:12:116",
-        "paper:DPR-2004.04906:5:45"
+        "paper:DPR-2004.04906:12:116"
       ],
       "retrieved_scores": [
-        0.031778,
-        0.031498,
-        0.030092,
-        0.03009,
-        0.029828
+        0.016293,
+        0.015886,
+        0.015675,
+        0.01565,
+        0.015317
       ],
       "hit": true,
-      "first_hit_rank": 5,
-      "reciprocal_rank": 0.2,
-      "answer": "根据资料，DPR 与 BM25 的检索效果对比如下：\n\n1. **总体表现**：除 SQuAD 外，DPR 在所有数据集上的表现都持续优于 BM25；当 k 较小时差距尤其明显，例如在 Natural Questions 上 top-20 准确率为 78.4% vs. 59.1%。\n\n2. **定性差异**：BM25 这类词匹配方法对高选择性的关键词和短语敏感，而 DPR 更能捕捉词汇变化或语义关系。资料还指出，BM25 无法很好地捕捉词汇变化或语义关系，而 DPR 擅长语义表示，但可能缺乏足够能力来表示罕见出现的显著短语。\n\n3. **组合方法**：论文还给出了 BM25+DPR 的结果，即分别用 BM25 和 DPR 取得 top-2000 段落，再用 BM25(q,p) + λ·sim(q,p)（λ=1.1）对并集重新排序；在端到端 QA（Exact Match）结果表中也列出了 BM25+DPR 的数值（如 39.0、57.0、35.2、28.0、36.7 等）。\n\n[paper:DPR-2004.04906:5:45][paper:DPR-2004.04906:7:61][paper:DPR-2004.04906:12:116][paper:DPR-2004.04906:5:44][paper:DPR-2004.04906:8:72]",
+      "first_hit_rank": 2,
+      "reciprocal_rank": 0.5,
+      "answer": "根据资料，DPR 与 BM25 的检索效果对比如下：\n\n1. **总体表现**：在五个 QA 数据集上使用 top-k 准确率（k∈{20, 100}）进行比较，除 SQuAD 外，DPR 在所有数据集上都持续优于 BM25；当 k 较小时差距尤其大，例如在 Natural Questions 上 top-20 准确率为 78.4% vs. 59.1%。\n\n2. **定性差异**：虽然 DPR 总体上优于 BM25，但两者检索到的段落存在质的差异。BM25 这类词匹配方法对高度选择性的关键词和短语敏感，但无法很好地捕捉词汇变体或语义关系；相比之下，DPR 擅长语义表示，但可能缺乏足够能力来表示罕见出现的显著短语。资料还提到 Table 7 用两个例子说明了这一现象：在第一个例子中，BM25 得分最高的段落是不相关的，尽管 England 和 Ireland 等关键词多次出现，而 DPR 能够返回……（此处资料截断）。\n\n3. **组合方法**：资料还提到 BM25+DPR 方法，即分别用 BM25 和 DPR 获得两组 top-2000 段落，再用 BM25(q,p) + λ·sim(q,p) 对并集重新排序，其中 λ = 1.1（基于开发集检索准确率确定）。\n\n[paper:DPR-2004.04906:5:45][paper:DPR-2004.04906:7:61][paper:DPR-2004.04906:12:115][paper:DPR-2004.04906:12:116][paper:DPR-2004.04906:5:44]",
       "refused": false,
       "citations": [
         "paper:DPR-2004.04906:5:45",
         "paper:DPR-2004.04906:7:61",
+        "paper:DPR-2004.04906:12:115",
         "paper:DPR-2004.04906:12:116",
-        "paper:DPR-2004.04906:5:44",
-        "paper:DPR-2004.04906:8:72"
+        "paper:DPR-2004.04906:5:44"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "准确复述了除SQuAD外DPR优于BM25及NQ top-20 78.4%对59.1%的关键结果",
+        "reason": "准确复述了五个QA数据集上除SQuAD外DPR优于BM25及NQ top-20 78.4%对59.1%的关键结果",
         "auto": true
       },
       "human_verdict": null,
@@ -1335,32 +1380,38 @@
       "gold_chunk_ids": [
         "paper:DPR-2004.04906:5:45"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "paper:DPR-2004.04906:5:45",
+        "paper:DPR-2004.04906:2:11",
+        "paper:DPR-2004.04906:5:47",
         "paper:DPR-2004.04906:7:61",
-        "paper:DPR-2004.04906:12:116"
+        "paper:DPR-2004.04906:12:115"
       ],
       "retrieved_scores": [
         0.4985,
+        0.4686,
+        0.4587,
         0.4425,
-        0.3738
+        0.3817
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，DPR 与 BM25 的检索效果对比如下：\n\n1. **整体表现**：在五个 QA 数据集上使用 top-k 准确率（k∈{20, 100}）进行比较，除 SQuAD 外，DPR 在所有数据集上均持续优于 BM25；当 k 较小时差距尤其明显，例如在 Natural Questions 上 top-20 准确率为 78.4% vs. 59.1%。\n\n2. **定性差异**：虽然 DPR 总体上优于 BM25，但两者检索到的段落存在质的差异——BM25 这类词项匹配方法对高选择性的关键词和短语敏感，而 DPR 能更好地捕捉词汇变体或语义关系。\n\n3. **各自优劣**：BM25 无法很好地捕捉词汇变体或语义关系；相比之下，DPR 擅长语义表示，但可能缺乏足够能力来表示罕见出现的显著短语。资料中举例说明：在第一个例子中，BM25 得分最高的段落是不相关的，尽管 England、Ireland 等关键词多次出现；而 DPR 能够返回相关结果。\n\n[paper:DPR-2004.04906:5:45][paper:DPR-2004.04906:7:61][paper:DPR-2004.04906:12:116]",
+      "answer": "根据资料，DPR 与 BM25 的检索效果对比如下：\n\n1. **整体表现**：除 SQuAD 外，DPR 在所有数据集上均持续优于 BM25；当 k 较小时差距尤其明显，例如在 Natural Questions 上 top-20 准确率为 78.4% vs. 59.1%。\n\n2. **Top-5 准确率**：DPR 大幅超过 BM25（65.2% vs. 42.9%），并且在开放域 Natural Questions 设置下，端到端 QA 准确率相比 ORQA 也有显著提升（41.5% vs. 33.3%）。\n\n3. **训练数据量影响**：在 Natural Questions 开发集上，仅用 1,000 个训练样本训练的 DPR 就已超过 BM25；TREC（五个数据集中最小的）从更多训练样本中获益很大，而 Natural Questions 和 WebQuestions 提升幅度较小。\n\n4. **定性差异**：BM25 等词项匹配方法对高度选择性的关键词和短语敏感，但无法捕捉词汇变化或语义关系；DPR 在这两方面表现更好。\n\n[paper:DPR-2004.04906:5:45][paper:DPR-2004.04906:2:11][paper:DPR-2004.04906:5:47][paper:DPR-2004.04906:7:61][paper:DPR-2004.04906:12:115]",
       "refused": false,
       "citations": [
         "paper:DPR-2004.04906:5:45",
+        "paper:DPR-2004.04906:2:11",
+        "paper:DPR-2004.04906:5:47",
         "paper:DPR-2004.04906:7:61",
-        "paper:DPR-2004.04906:12:116"
+        "paper:DPR-2004.04906:12:115"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "准确复述了五个数据集上除SQuAD外DPR优于BM25及NQ top-20 78.4%对59.1%的关键结果",
+        "reason": "准确复述了除SQuAD外DPR均优于BM25及NQ top-20 78.4%对59.1%等核心要点",
         "auto": true
       },
       "human_verdict": null,
@@ -1394,7 +1445,7 @@
       "hit": false,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据资料，Lost in the Middle 论文发现：当改变相关信息在输入上下文中的位置时，模型性能会显著下降，说明当前语言模型并不能稳健地利用长输入上下文中的信息。具体而言，当相关信息出现在输入上下文的开头或结尾时，性能往往最高；而当模型必须从输入上下文中间检索信息时，性能会下降。论文在需要识别输入上下文中相关信息的两项任务（多文档问答和键值检索）上观察到了这一现象。\n\n[paper:Lost-in-the-Middle-2307.03172:1:1][paper:Lost-in-the-Middle-2307.03172:7:59]",
+      "answer": "根据资料，Lost in the Middle 论文发现：当改变相关（关键）信息在输入上下文中的位置时，模型性能会显著下降，说明当前语言模型并不能稳健地利用长输入上下文中的信息。具体而言，当相关信息出现在输入上下文的开头或结尾时，性能往往最高；而当模型必须从输入上下文的中间检索信息时，性能会下降。\n\n[paper:Lost-in-the-Middle-2307.03172:1:1][paper:Lost-in-the-Middle-2307.03172:7:59]",
       "refused": false,
       "citations": [
         "paper:Lost-in-the-Middle-2307.03172:1:1",
@@ -1404,7 +1455,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "准确指出位置影响性能，开头结尾最好、中间下降，与U形结论一致",
+        "reason": "准确指出位置影响性能，开头结尾最好、中间下降，符合U形曲线要点",
         "auto": true
       },
       "human_verdict": null,
@@ -1423,25 +1474,25 @@
       "top_k": 5,
       "retrieved_ids": [
         "paper:RAG-Survey-2312.10997:10:99",
+        "paper:Lost-in-the-Middle-2307.03172:1:6",
         "paper:Lost-in-the-Middle-2307.03172:1:0",
-        "paper:RAG-Survey-2312.10997:19:210",
         "paper:Lost-in-the-Middle-2307.03172:7:59",
-        "paper:Lost-in-the-Middle-2307.03172:2:11"
+        "paper:Lost-in-the-Middle-2307.03172:1:2"
       ],
       "retrieved_scores": [
-        0.032002,
-        0.03101,
-        0.02901,
-        0.028043,
-        0.028006
+        0.015899,
+        0.015841,
+        0.015601,
+        0.015112,
+        0.014841
       ],
       "hit": false,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据资料，Lost in the Middle 论文发现：改变输入上下文中相关信息的位置会显著影响模型表现；当模型必须从输入上下文的中间部分检索信息时，性能会下降。该论文通过改变文档顺序，把相关文档放在上下文的开头、中间或末尾，发现模型难以稳健地访问和利用长输入上下文中的信息。RAG 综述也提到，过长的上下文会导致 LLM 出现“Lost in the middle”问题：模型倾向于只关注长文本的开头和结尾，而忽略中间部分。\n\n[paper:Lost-in-the-Middle-2307.03172:2:11][paper:Lost-in-the-Middle-2307.03172:7:59][paper:RAG-Survey-2312.10997:10:99]",
+      "answer": "根据资料，Lost in the Middle 论文发现：语言模型在长上下文中使用关键信息时，性能在相关信息位于输入上下文的**开头或结尾**时表现较好，而当模型必须访问长上下文**中间**的相关信息时，性能会**显著下降**——即使是对明确支持长上下文的模型也是如此。论文还指出，模型难以稳健地访问和利用长输入上下文中的信息，因为性能会随相关信息位置的变化而退化；RAG-Survey 也提到，过长的上下文会导致 LLM 出现“Lost in the middle”问题，模型倾向于只关注长文本的开头和结尾，而遗忘中间部分。\n\n[paper:Lost-in-the-Middle-2307.03172:1:2][paper:Lost-in-the-Middle-2307.03172:7:59][paper:RAG-Survey-2312.10997:10:99]",
       "refused": false,
       "citations": [
-        "paper:Lost-in-the-Middle-2307.03172:2:11",
+        "paper:Lost-in-the-Middle-2307.03172:1:2",
         "paper:Lost-in-the-Middle-2307.03172:7:59",
         "paper:RAG-Survey-2312.10997:10:99"
       ],
@@ -1449,7 +1500,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "准确指出位置影响表现、中间信息性能下降、模型关注开头结尾，与U形曲线要点一致",
+        "reason": "准确说明开头结尾表现好、中间显著下降，与标准答案一致",
         "auto": true
       },
       "human_verdict": null,
@@ -1465,30 +1516,36 @@
         "paper:Lost-in-the-Middle-2307.03172:1:5",
         "paper:Lost-in-the-Middle-2307.03172:2:12"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "paper:Lost-in-the-Middle-2307.03172:1:0",
         "paper:RAG-Survey-2312.10997:19:210",
+        "paper:Lost-in-the-Middle-2307.03172:1:1",
+        "paper:Lost-in-the-Middle-2307.03172:1:2",
         "paper:Lost-in-the-Middle-2307.03172:7:59"
       ],
       "retrieved_scores": [
-        0.5781,
+        0.5772,
         0.4736,
-        0.3732
+        0.382,
+        0.3761,
+        0.3727
       ],
       "hit": false,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据现有资料，该论文发现：当模型必须从输入上下文的中间位置检索信息时，性能会下降（\"degrades when models must retrieve from the middle of the input context\"）；多文档问答和键值检索的结果表明，语言模型难以稳健地访问和使用长输入上下文中的信息，性能会随相关信息位置的变化而下降。资料还提到，当相关信息放在输入上下文开头时，LongChat-13B (16K) 倾向于生成检索键的代码，而不是直接输出值。\n\n[paper:Lost-in-the-Middle-2307.03172:7:59]",
+      "answer": "根据资料，该论文发现：当改变输入上下文中相关信息的位置时，模型性能会显著下降，说明当前语言模型并不能稳健地利用长输入上下文中的信息。具体而言，当相关信息出现在输入上下文的开头或结尾时，性能通常最高；而当模型必须访问长上下文中间的相关信息时，性能会显著下降，即使对于明确的长上下文模型也是如此。论文还指出，模型在从输入上下文中间检索信息时表现会退化。\n\n[paper:Lost-in-the-Middle-2307.03172:1:1][paper:Lost-in-the-Middle-2307.03172:1:2][paper:Lost-in-the-Middle-2307.03172:7:59]",
       "refused": false,
       "citations": [
+        "paper:Lost-in-the-Middle-2307.03172:1:1",
+        "paper:Lost-in-the-Middle-2307.03172:1:2",
         "paper:Lost-in-the-Middle-2307.03172:7:59"
       ],
       "invalid_citations": [],
       "citation_missing": false,
       "judge": {
-        "verdict": "partial",
-        "reason": "答对中间位置性能下降，但遗漏U形曲线及首尾表现最好的关键结论",
+        "verdict": "correct",
+        "reason": "准确说明位置影响呈U形，开头结尾最好、中间显著下降，与标准答案一致",
         "auto": true
       },
       "human_verdict": null,
@@ -1521,7 +1578,7 @@
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据你的 RAG 入门笔记，RAG 与微调的区别如下：\n\n- **微调**：把知识“塞进”模型参数里，成本高、更新慢，还可能遗忘。\n- **RAG**：外挂一个可随时更新的资料库，改文档比改参数便宜得多。\n- **两者关系**：不冲突，可以同时用，但你的项目只做 RAG。\n\n[note:RAG入门笔记:0:0]",
+      "answer": "根据你的 RAG 入门笔记，RAG 和微调的区别是：\n\n- 微调是把知识“塞进”模型参数里，成本高、更新慢，还可能遗忘；\n- RAG 是外挂一个可随时更新的资料库，改文档比改参数便宜得多；\n- 两者不冲突，可以同时用，但笔记中说明该项目只做 RAG。\n\n[note:RAG入门笔记:0:0]",
       "refused": false,
       "citations": [
         "note:RAG入门笔记:0:0"
@@ -1530,7 +1587,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "三点要点与标准答案完全一致",
+        "reason": "完整复述了标准答案的全部要点，措辞略有不同但事实一致",
         "auto": true
       },
       "human_verdict": null,
@@ -1549,21 +1606,21 @@
       "retrieved_ids": [
         "note:RAG入门笔记:0:0",
         "paper:RAG-Survey-2312.10997:4:28",
-        "paper:RAG-Survey-2312.10997:12:125",
-        "paper:RAG-Lewis-2005.11401:17:146",
-        "paper:RAG-Survey-2312.10997:15:159"
+        "paper:RAG-Survey-2312.10997:7:60",
+        "paper:RAG-Survey-2312.10997:15:159",
+        "paper:RAG-Survey-2312.10997:12:125"
       ],
       "retrieved_scores": [
-        0.032787,
-        0.030366,
-        0.029211,
-        0.028624,
-        0.028543
+        0.016393,
+        0.015735,
+        0.015721,
+        0.015162,
+        0.014861
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据你的 RAG 入门笔记，RAG 与微调的区别如下：\n\n- **微调**：把知识“塞进”模型参数里，成本高、更新慢，还可能遗忘。\n- **RAG**：外挂一个可随时更新的资料库，改文档比改参数便宜得多。\n- **两者关系**：不冲突，可以同时使用，但该笔记对应的项目只做 RAG。\n\n[note:RAG入门笔记:0:0]",
+      "answer": "根据你的 RAG 入门笔记，RAG 与微调的区别如下：\n\n- **微调**：把知识“塞进”模型参数里，成本高、更新慢，还可能遗忘。\n- **RAG**：外挂一个可随时更新的资料库，改文档比改参数便宜得多。\n- **两者关系**：不冲突，可以同时使用，但你的项目只做 RAG。\n\n[note:RAG入门笔记:0:0]",
       "refused": false,
       "citations": [
         "note:RAG入门笔记:0:0"
@@ -1572,7 +1629,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "完整覆盖微调与RAG的核心区别及两者关系，与标准答案一致",
+        "reason": "三点要点与标准答案完全一致",
         "auto": true
       },
       "human_verdict": null,
@@ -1587,21 +1644,25 @@
       "gold_chunk_ids": [
         "note:RAG入门笔记:0:0"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "note:RAG入门笔记:0:0",
         "paper:RAG-Survey-2312.10997:4:28",
+        "paper:RAG-Survey-2312.10997:7:60",
+        "paper:RAG-Survey-2312.10997:5:44",
         "paper:RAG-Survey-2312.10997:15:159"
       ],
       "retrieved_scores": [
-        0.8879,
-        0.2566,
-        0.1753
+        0.8881,
+        0.2564,
+        0.1808,
+        0.1768,
+        0.1751
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据你的 RAG 入门笔记，RAG 和微调的区别是：\n\n- 微调是把知识“塞进”模型参数里，成本高、更新慢，还可能遗忘；\n- RAG 是外挂一个可随时更新的资料库，改文档比改参数便宜得多；\n- 两者不冲突，可以同时用，但笔记中说明该项目只做 RAG。\n\n[note:RAG入门笔记:0:0]",
+      "answer": "根据你的 RAG 入门笔记，RAG 与微调的区别如下：\n\n- **微调**：把知识“塞进”模型参数里，成本高、更新慢，还可能遗忘。\n- **RAG**：外挂一个可随时更新的资料库，改文档比改参数便宜得多。\n- **两者关系**：不冲突，可以同时用，但你的项目只做 RAG。\n\n[note:RAG入门笔记:0:0]",
       "refused": false,
       "citations": [
         "note:RAG入门笔记:0:0"
@@ -1610,7 +1671,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "完整复述了微调与RAG的核心区别及两者可并用、项目只做RAG的要点",
+        "reason": "完整覆盖微调与RAG的核心区别及两者关系，与标准答案一致",
         "auto": true
       },
       "human_verdict": null,
@@ -1670,22 +1731,22 @@
       "top_k": 5,
       "retrieved_ids": [
         "note:向量库与切片笔记:0:0",
-        "note:RAG入门笔记:0:1",
         "note:向量库与切片笔记:0:2",
+        "note:RAG入门笔记:0:1",
         "note:评测指标速记:0:1",
         "note:检索与重排学习笔记:0:0"
       ],
       "retrieved_scores": [
-        0.032787,
-        0.032002,
-        0.031514,
-        0.03031,
-        0.029857
+        0.016393,
+        0.016055,
+        0.015899,
+        0.015339,
+        0.01475
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，chunk_size 设为 500（按字符数），overlap 设为 50。设置重叠的原因是：一句话可能正好被切在边界上，重叠 50 字能让上下文不断裂，边界上也能被召回。\n\n[note:向量库与切片笔记:0:0]",
+      "answer": "根据资料，本周固定设置为 chunk_size = 500（按字符数），overlap = 50。设置重叠的原因是：一句话可能正好被切在边界上，重叠 50 字能让上下文不断裂，边界上也能被召回。\n\n[note:向量库与切片笔记:0:0]",
       "refused": false,
       "citations": [
         "note:向量库与切片笔记:0:0"
@@ -1694,7 +1755,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "chunk_size=500、overlap=50及重叠原因均与标准答案一致",
+        "reason": "参数与重叠原因均与标准答案一致",
         "auto": true
       },
       "human_verdict": null,
@@ -1709,21 +1770,25 @@
       "gold_chunk_ids": [
         "note:向量库与切片笔记:0:0"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "note:向量库与切片笔记:0:0",
         "note:RAG入门笔记:0:1",
-        "note:评测指标速记:0:1"
+        "note:向量库与切片笔记:0:1",
+        "note:评测指标速记:0:1",
+        "note:向量库与切片笔记:0:2"
       ],
       "retrieved_scores": [
         0.8705,
-        0.2397,
-        0.1526
+        0.24,
+        0.158,
+        0.1526,
+        0.1481
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，chunk_size 设为 500（按字符数），overlap 设为 50。设置重叠的原因是：一句话可能正好被切在边界上，重叠 50 字能让上下文不断裂，边界上也能被召回。\n\n[note:向量库与切片笔记:0:0]",
+      "answer": "根据资料，本周固定设置为：chunk_size = 500（按字符数），overlap = 50。\n\n之所以要重叠，是因为一句话可能正好被切在边界上，重叠 50 字能让上下文不断裂，边界上的内容也能被召回。\n\n[note:向量库与切片笔记:0:0]",
       "refused": false,
       "citations": [
         "note:向量库与切片笔记:0:0"
@@ -1732,7 +1797,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "chunk_size=500、overlap=50及重叠原因均与标准答案一致",
+        "reason": "参数与重叠原因均与标准答案一致",
         "auto": true
       },
       "human_verdict": null,
@@ -1794,22 +1859,22 @@
       "top_k": 5,
       "retrieved_ids": [
         "note:向量库与切片笔记:0:0",
-        "note:RAG入门笔记:0:1",
         "note:向量库与切片笔记:0:2",
+        "note:RAG入门笔记:0:1",
         "note:向量库与切片笔记:0:1",
         "note:评测指标速记:0:1"
       ],
       "retrieved_scores": [
-        0.032787,
-        0.032002,
-        0.032002,
-        0.03125,
-        0.030536
+        0.016393,
+        0.016103,
+        0.015899,
+        0.015625,
+        0.015361
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，元数据有四个字段：chunk_id、doc_type、source_name、page_num。\n\nchunk_id 的拼法是：{doc_type}:{文件名不含后缀}:{page}:{块序号}，块序号从 0 开始。例如 paper:1706.03762:3:2。\n\n[note:向量库与切片笔记:0:1]",
+      "answer": "根据资料，元数据有四个字段：chunk_id、doc_type、source_name、page_num。其中 chunk_id 的拼法是：{doc_type}:{文件名不含后缀}:{page}:{块序号}，块序号从 0 开始。\n\n[note:向量库与切片笔记:0:1]",
       "refused": false,
       "citations": [
         "note:向量库与切片笔记:0:1"
@@ -1834,21 +1899,25 @@
         "note:向量库与切片笔记:0:0",
         "note:向量库与切片笔记:0:1"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "note:向量库与切片笔记:0:0",
         "note:向量库与切片笔记:0:1",
-        "note:RAG入门笔记:0:1"
+        "note:RAG入门笔记:0:1",
+        "note:评测指标速记:0:1",
+        "note:向量库与切片笔记:0:2"
       ],
       "retrieved_scores": [
         0.6088,
-        0.412,
-        0.3987
+        0.4114,
+        0.3983,
+        0.1861,
+        0.1607
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，元数据有四个字段：chunk_id、doc_type、source_name、page_num。其中 chunk_id 的拼法是：{doc_type}:{文件名不含后缀}:{page}:{块序号}，块序号从 0 开始。\n\n[note:向量库与切片笔记:0:0][note:向量库与切片笔记:0:1]",
+      "answer": "根据资料，元数据有四个字段：chunk_id、doc_type、source_name、page_num。其中 chunk_id 是切片唯一编号，答案里的引用就是它；doc_type 表示论文 paper / 笔记 note；source_name 是原文件名（带后缀）；page_num 是论文从 1 开始真实页码，笔记为 0。\n\nchunk_id 的拼法是：{doc_type}:{文件名不含后缀}:{page}:{块序号}，块序号从 0 开始。引用展示时要把 chunk_id 翻译成“文件名 + 第几页”，不然读者看不懂。\n\n[note:向量库与切片笔记:0:0][note:向量库与切片笔记:0:1]",
       "refused": false,
       "citations": [
         "note:向量库与切片笔记:0:0",
@@ -1858,7 +1927,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "四字段与chunk_id拼法均与标准答案一致，仅未提笔记page记0的细节",
+        "reason": "四字段与chunk_id拼法均与标准答案一致",
         "auto": true
       },
       "human_verdict": null,
@@ -1891,7 +1960,7 @@
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，BM25 的三个要素是：词频 TF（出现得越多越相关）、逆文档频率 IDF（越常见的词越不值钱，比如“的”）、文档长度归一化（长文档不占便宜）。\n\n[note:检索与重排学习笔记:0:0]",
+      "answer": "根据检索与重排学习笔记，BM25 的三个要素是：\n\n1. **词频 TF**：词出现得越多越相关；\n2. **逆文档频率 IDF**：越常见的词越不值钱（例如“的”）；\n3. **文档长度归一化**：长文档不占便宜。\n\n[note:检索与重排学习笔记:0:0]",
       "refused": false,
       "citations": [
         "note:检索与重排学习笔记:0:0"
@@ -1920,15 +1989,15 @@
         "note:检索与重排学习笔记:0:0",
         "note:向量库与切片笔记:0:2",
         "paper:DPR-2004.04906:6:56",
-        "note:向量库与切片笔记:0:0",
-        "paper:DPR-2004.04906:6:60"
+        "paper:DPR-2004.04906:6:60",
+        "paper:DPR-2004.04906:2:12"
       ],
       "retrieved_scores": [
-        0.032787,
-        0.031281,
-        0.030159,
-        0.029643,
-        0.029139
+        0.016393,
+        0.016031,
+        0.015714,
+        0.015414,
+        0.014933
       ],
       "hit": true,
       "first_hit_rank": 1,
@@ -1942,7 +2011,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "三个要素及解释与标准答案一致",
+        "reason": "三个要素及解释与标准答案完全一致",
         "auto": true
       },
       "human_verdict": null,
@@ -1957,21 +2026,25 @@
       "gold_chunk_ids": [
         "note:检索与重排学习笔记:0:0"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "note:检索与重排学习笔记:0:0",
+        "paper:RAG-Lewis-2005.11401:7:65",
+        "paper:DPR-2004.04906:5:46",
         "note:向量库与切片笔记:0:2",
-        "paper:DPR-2004.04906:6:56"
+        "paper:DPR-2004.04906:5:44"
       ],
       "retrieved_scores": [
         0.893,
+        0.2206,
+        0.1962,
         0.1937,
-        0.1595
+        0.1904
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，BM25 的三个要素是：词频 TF（出现得越多越相关）、逆文档频率 IDF（越常见的词越不值钱，比如“的”）、文档长度归一化（长文档不占便宜）。\n\n[note:检索与重排学习笔记:0:0]",
+      "answer": "根据检索与重排学习笔记，BM25 的三个要素是：\n\n1. **词频 TF**：词出现得越多越相关；\n2. **逆文档频率 IDF**：越常见的词越不值钱（例如“的”）；\n3. **文档长度归一化**：长文档不占便宜。\n\n[note:检索与重排学习笔记:0:0]",
       "refused": false,
       "citations": [
         "note:检索与重排学习笔记:0:0"
@@ -1980,7 +2053,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "三个要素及解释与标准答案一致",
+        "reason": "三个要素及解释与标准答案完全一致",
         "auto": true
       },
       "human_verdict": null,
@@ -2013,7 +2086,7 @@
       "hit": false,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法回答该问题。资料中“检索与重排学习笔记”在“做法 A：倒数排名融合 RRF”处即被截断，未给出 RRF 的公式，也未提及 k 的取值；其余资料（DPR 论文、评测指标速记、Lost-in-the-Middle 论文）均未涉及 RRF 公式或参数 k。缺少 RRF 公式及 k 取值的信息。",
+      "answer": "根据现有资料无法回答该问题。资料中“检索与重排学习笔记”在“做法 A：倒数排名融合 RRF”处即被截断，未给出 RRF 的具体公式，也未说明 k 的取值；其余切片（DPR 论文、评测指标速记、Lost-in-the-Middle 论文）均未涉及 RRF 公式或 k 的取值。缺少 RRF 公式及 k 取值相关的资料内容。",
       "refused": true,
       "citations": [],
       "invalid_citations": [],
@@ -2038,21 +2111,21 @@
       "top_k": 5,
       "retrieved_ids": [
         "note:检索与重排学习笔记:0:0",
-        "note:检索与重排学习笔记:0:1",
-        "note:评测指标速记:0:0",
         "paper:DPR-2004.04906:5:45",
-        "note:向量库与切片笔记:0:0"
+        "note:评测指标速记:0:0",
+        "paper:DPR-2004.04906:2:16",
+        "note:检索与重排学习笔记:0:1"
       ],
       "retrieved_scores": [
-        0.032787,
-        0.031054,
-        0.030777,
-        0.016129,
-        0.015873
+        0.016393,
+        0.015751,
+        0.015578,
+        0.015476,
+        0.015046
       ],
       "hit": true,
-      "first_hit_rank": 2,
-      "reciprocal_rank": 0.5,
+      "first_hit_rank": 5,
+      "reciprocal_rank": 0.2,
       "answer": "根据资料，RRF（倒数排名融合）的公式为：score(d) = Σ 1 / (k + rank(d))，其中 k 一般取 60。\n\n[note:检索与重排学习笔记:0:1]",
       "refused": false,
       "citations": [
@@ -2077,15 +2150,19 @@
       "gold_chunk_ids": [
         "note:检索与重排学习笔记:0:1"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "note:检索与重排学习笔记:0:0",
         "note:检索与重排学习笔记:0:1",
+        "paper:Lost-in-the-Middle-2307.03172:9:85",
+        "paper:DPR-2004.04906:2:16",
         "note:评测指标速记:0:0"
       ],
       "retrieved_scores": [
         0.4454,
         0.2196,
+        0.1343,
+        0.1268,
         0.1245
       ],
       "hit": true,
@@ -2133,7 +2210,7 @@
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料中的《评测指标速记》：\n\n- **Recall@k（召回率）**：看标准答案所在的切片有没有出现在前 k 条检索结果里。具体做法是每题人工标注 1 个或几个 gold_chunk_ids，只要命中任意一个就算召回成功；20 题里命中的比例就是 Recall@k，本周 k=5。\n- **MRR（平均倒数排名）**：看第一个相关切片排在第几位。第 1 位记 1 分，第 2 位记 1/2，第 3 位记 1/3，没召回记 0；所有题取平均，越接近 1 越好。\n\n[note:评测指标速记:0:0]",
+      "answer": "根据资料《评测指标速记》：\n\n- **Recall@k（召回率）**：标准答案所在的切片有没有出现在前 k 条检索结果里。具体做法是每题人工标 1 个或几个 gold_chunk_ids，只要命中任意一个就算召回成功；20 题里命中的比例就是 Recall@k，本周 k=5。\n- **MRR（平均倒数排名）**：看第一个相关切片排在第几位。第 1 位记 1 分，第 2 位记 1/2，第 3 位记 1/3，没召回记 0；所有题取平均，越接近 1 越好。\n\n[note:评测指标速记:0:0]",
       "refused": false,
       "citations": [
         "note:评测指标速记:0:0"
@@ -2160,22 +2237,22 @@
       "top_k": 5,
       "retrieved_ids": [
         "note:评测指标速记:0:0",
+        "paper:RAG-Survey-2312.10997:12:128",
         "paper:RAG-Survey-2312.10997:14:141",
         "paper:Lost-in-the-Middle-2307.03172:10:86",
-        "paper:RAG-Survey-2312.10997:12:128",
-        "paper:RAG-Survey-2312.10997:10:101"
+        "paper:RAG-Survey-2312.10997:15:152"
       ],
       "retrieved_scores": [
-        0.032787,
-        0.031054,
-        0.030118,
-        0.03009,
-        0.028577
+        0.016393,
+        0.015317,
+        0.015046,
+        0.014606,
+        0.014516
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料中的《评测指标速记》：\n\n**Recall@k（召回率）**：指标准答案所在的切片有没有出现在前 k 条检索结果里。具体做法是每题人工标注 1 个或几个 gold_chunk_ids，只要命中任意一个就算召回成功；20 题里命中的比例就是 Recall@k，本周 k=5。\n\n**MRR（平均倒数排名）**：看第一个相关切片排在第几位。第 1 位记 1 分，第 2 位记 1/2，第 3 位记 1/3，没召回记 0；所有题取平均，越接近 1 越好。\n\n[note:评测指标速记:0:0]",
+      "answer": "根据资料中的《评测指标速记》，两个指标的定义如下：\n\n**Recall@k（召回率）**：标准答案所在的切片有没有出现在前 k 条检索结果里。具体做法是每题人工标注 1 个或几个 gold_chunk_ids，只要命中任意一个就算召回成功；20 题里命中的比例就是 Recall@k，本周 k=5。\n\n**MRR（平均倒数排名）**：看第一个相关切片排在第几位。第 1 位记 1 分，第 2 位记 1/2，第 3 位记 1/3，没召回记 0；所有题取平均，越接近 1 越好。\n\n[note:评测指标速记:0:0]",
       "refused": false,
       "citations": [
         "note:评测指标速记:0:0"
@@ -2184,7 +2261,7 @@
       "citation_missing": false,
       "judge": {
         "verdict": "correct",
-        "reason": "Recall@k与MRR定义均与标准答案一致，补充细节不扣分",
+        "reason": "两个指标定义与标准答案一致，补充细节不扣分",
         "auto": true
       },
       "human_verdict": null,
@@ -2199,21 +2276,25 @@
       "gold_chunk_ids": [
         "note:评测指标速记:0:0"
       ],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
         "note:评测指标速记:0:0",
         "paper:RAG-Survey-2312.10997:14:141",
-        "paper:RAG-Survey-2312.10997:12:128"
+        "paper:RAG-Survey-2312.10997:14:143",
+        "paper:RAG-Survey-2312.10997:20:241",
+        "paper:RAG-Survey-2312.10997:15:151"
       ],
       "retrieved_scores": [
         0.8571,
         0.1447,
-        0.1072
+        0.1311,
+        0.1239,
+        0.1214
       ],
       "hit": true,
       "first_hit_rank": 1,
       "reciprocal_rank": 1.0,
-      "answer": "根据资料，Recall@k 和 MRR 的定义如下：\n\n- **Recall@k（召回率）**：标准答案所在的切片有没有出现在前 k 条检索结果里。具体做法是每题人工标 1 个或几个 gold_chunk_ids，只要命中任意一个就算召回成功；20 题里命中的比例就是 Recall@k，本周 k=5。\n- **MRR（平均倒数排名）**：看第一个相关切片排在第几位。第 1 位记 1 分，第 2 位记 1/2，第 3 位记 1/3，没召回记 0；所有题取平均，越接近 1 越好。\n\n[note:评测指标速记:0:0]",
+      "answer": "根据资料中的《评测指标速记》：\n\n**Recall@k（召回率）**：指标准答案所在的切片有没有出现在前 k 条检索结果里。具体做法是每题人工标注 1 个或几个 gold_chunk_ids，只要命中任意一个就算召回成功；20 题里命中的比例就是 Recall@k，本周 k=5。\n\n**MRR（平均倒数排名）**：看第一个相关切片排在第几位。第 1 位记 1 分，第 2 位记 1/2，第 3 位记 1/3，没召回记 0；所有题取平均，越接近 1 越好。\n\n[note:评测指标速记:0:0]",
       "refused": false,
       "citations": [
         "note:评测指标速记:0:0"
@@ -2253,7 +2334,7 @@
       "hit": null,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法回答该问题。资料中仅涉及 Chimnabai Clock Tower、WikiEval 示例、各模型上下文长度与 token 统计等内容，没有任何关于法国巴黎埃菲尔铁塔高度的信息。",
+      "answer": "根据现有资料无法回答该问题。资料中仅涉及 Chimnabai Clock Tower、PSLV-C56 任务以及各模型上下文长度与 token 统计等内容，没有任何关于法国巴黎埃菲尔铁塔高度的信息。",
       "refused": true,
       "citations": [],
       "invalid_citations": [],
@@ -2271,23 +2352,23 @@
       "gold_chunk_ids": [],
       "top_k": 5,
       "retrieved_ids": [
-        "note:评测指标速记:0:0",
         "paper:RAGAS-2309.15217:8:73",
         "paper:RAGAS-2309.15217:8:72",
         "paper:Lost-in-the-Middle-2307.03172:5:41",
-        "paper:RAGAS-2309.15217:8:70"
+        "paper:RAGAS-2309.15217:8:70",
+        "paper:Lost-in-the-Middle-2307.03172:17:145"
       ],
       "retrieved_scores": [
-        0.016393,
-        0.016393,
-        0.016129,
-        0.015873,
-        0.015625
+        0.014754,
+        0.014516,
+        0.014286,
+        0.014063,
+        0.013846
       ],
       "hit": null,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法回答该问题。资料中只有评测指标速记（Recall@k、MRR、答案相关性、忠实度等）以及 RAGAS、Lost-in-the-Middle 论文中关于 Chimnabai Clock Tower、模型上下文长度等片段，没有任何关于法国巴黎埃菲尔铁塔高度的信息。缺少埃菲尔铁塔高度相关的资料切片。",
+      "answer": "根据现有资料无法回答该问题。资料中仅涉及 Chimnabai Clock Tower、PSLV-C56 任务以及各模型上下文长度与 token 统计等内容，没有任何关于法国巴黎埃菲尔铁塔高度的信息。",
       "refused": true,
       "citations": [],
       "invalid_citations": [],
@@ -2303,21 +2384,25 @@
       "doc_type": null,
       "should_refuse": true,
       "gold_chunk_ids": [],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
+        "paper:DPR-2004.04906:4:36",
         "paper:RAGAS-2309.15217:8:73",
-        "paper:Lost-in-the-Middle-2307.03172:5:41",
-        "paper:RAGAS-2309.15217:8:70"
+        "paper:RAGAS-2309.15217:8:71",
+        "paper:Lost-in-the-Middle-2307.03172:18:149",
+        "paper:Lost-in-the-Middle-2307.03172:5:41"
       ],
       "retrieved_scores": [
+        0.0552,
         0.0095,
         0.006,
-        0.0059
+        0.006,
+        0.006
       ],
       "hit": null,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法回答该问题。资料中仅涉及 RAGAS 论文的 WikiEval 示例（如 Chimnabai Clock Tower）以及 Lost-in-the-Middle 论文中关于模型上下文长度和文档数量的实验，没有任何关于法国巴黎埃菲尔铁塔高度的信息。",
+      "answer": "根据现有资料无法回答该问题。资料中未包含任何关于法国巴黎埃菲尔铁塔高度的信息，缺少相关文献或数据来源。",
       "refused": true,
       "citations": [],
       "invalid_citations": [],
@@ -2336,22 +2421,22 @@
       "top_k": 5,
       "retrieved_ids": [
         "paper:RAG-Lewis-2005.11401:5:46",
-        "paper:RAG-Lewis-2005.11401:8:69",
         "paper:RAG-Survey-2312.10997:7:61",
-        "paper:Lost-in-the-Middle-2307.03172:13:118",
-        "paper:RAG-Survey-2312.10997:3:19"
+        "paper:RAG-Survey-2312.10997:3:19",
+        "note:RAG入门笔记:0:0",
+        "paper:RAG-Lewis-2005.11401:3:22"
       ],
       "retrieved_scores": [
         0.362,
-        0.3614,
         0.3563,
-        0.3547,
-        0.3545
+        0.3545,
+        0.3495,
+        0.3493
       ],
       "hit": null,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法回答该问题。资料内容均为 RAG（检索增强生成）相关论文片段，涉及检索索引、模型评测与文献作者列表等，未包含任何关于红烧肉做法或配料的信息。",
+      "answer": "根据现有资料无法回答该问题。资料内容均为 RAG（检索增强生成）相关的技术文献与笔记，涉及检索流程、索引构建、微调与 RAG 的区别等，未包含任何关于红烧肉做法或配料的信息。缺少烹饪类资料。",
       "refused": true,
       "citations": [],
       "invalid_citations": [],
@@ -2369,23 +2454,23 @@
       "gold_chunk_ids": [],
       "top_k": 5,
       "retrieved_ids": [
-        "note:向量库与切片笔记:0:0",
-        "note:检索与重排学习笔记:0:1",
+        "note:RAG入门笔记:0:0",
         "paper:RAG-Lewis-2005.11401:5:46",
-        "note:评测指标速记:0:0",
-        "paper:RAG-Lewis-2005.11401:8:69"
+        "paper:RAG-Survey-2312.10997:7:61",
+        "paper:RAG-Survey-2312.10997:3:19",
+        "paper:RAG-Lewis-2005.11401:3:22"
       ],
       "retrieved_scores": [
-        0.028694,
-        0.016393,
-        0.016393,
-        0.016129,
-        0.016129
+        0.015625,
+        0.014754,
+        0.014516,
+        0.014286,
+        0.013846
       ],
       "hit": null,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法回答该问题。资料内容为向量库切块、检索与重排、评测指标等科研笔记及 RAG 论文片段，未涉及红烧肉的做法和配料。",
+      "answer": "根据现有资料无法回答该问题。资料内容为 RAG（检索增强生成）的技术笔记与论文片段，涉及 RAG 的概念、流程、与微调的区别等，未包含任何关于红烧肉做法或配料的信息。缺少烹饪类资料。",
       "refused": true,
       "citations": [],
       "invalid_citations": [],
@@ -2401,21 +2486,25 @@
       "doc_type": null,
       "should_refuse": true,
       "gold_chunk_ids": [],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
-        "note:检索与重排学习笔记:0:1",
-        "paper:RAG-Lewis-2005.11401:8:69",
-        "note:评测指标速记:0:0"
+        "paper:RAG-Lewis-2005.11401:3:25",
+        "paper:DPR-2004.04906:2:16",
+        "paper:RAG-Survey-2312.10997:3:19",
+        "paper:RAG-Lewis-2005.11401:3:22",
+        "paper:RAG-Lewis-2005.11401:5:40"
       ],
       "retrieved_scores": [
         0.006,
         0.006,
+        0.0059,
+        0.0059,
         0.0059
       ],
       "hit": null,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法回答该问题。资料内容为检索与重排学习笔记、RAG 论文片段及评测指标速记，均未涉及红烧肉的做法或配料，缺少相关烹饪资料。",
+      "answer": "根据现有资料无法回答该问题。所给资料均为检索增强生成（RAG）与稠密段落检索（DPR）相关的论文片段，涉及检索器组件、索引—检索—生成流程、MIPS 检索、成对比较评估与事实核查任务等，未包含任何关于红烧肉做法或配料的内容。缺少与烹饪、菜谱相关的资料。",
       "refused": true,
       "citations": [],
       "invalid_citations": [],
@@ -2467,23 +2556,23 @@
       "gold_chunk_ids": [],
       "top_k": 5,
       "retrieved_ids": [
-        "paper:Lost-in-the-Middle-2307.03172:11:101",
-        "note:评测指标速记:0:0",
+        "paper:RAGAS-2309.15217:6:54",
         "paper:RAGAS-2309.15217:8:73",
         "paper:Lost-in-the-Middle-2307.03172:13:121",
-        "paper:Lost-in-the-Middle-2307.03172:1:3"
+        "paper:Lost-in-the-Middle-2307.03172:13:118",
+        "paper:DPR-2004.04906:8:71"
       ],
       "retrieved_scores": [
-        0.025658,
-        0.016393,
-        0.016393,
-        0.016129,
-        0.016129
+        0.015422,
+        0.014754,
+        0.014516,
+        0.014063,
+        0.013846
       ],
       "hit": null,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法回答该问题。资料内容为论文参考文献片段及评测指标笔记，均未涉及2022年卡塔尔世界杯决赛比分信息。",
+      "answer": "根据现有资料无法回答该问题。资料内容为论文参考文献列表、WikiEval 示例说明及检索模型性能表格，均未涉及 2022 年卡塔尔世界杯决赛比分，缺少相关赛事信息。",
       "refused": true,
       "citations": [],
       "invalid_citations": [],
@@ -2499,21 +2588,25 @@
       "doc_type": null,
       "should_refuse": true,
       "gold_chunk_ids": [],
-      "top_k": 3,
+      "top_k": 5,
       "retrieved_ids": [
+        "paper:RAGAS-2309.15217:6:54",
+        "paper:Lost-in-the-Middle-2307.03172:13:119",
         "paper:Lost-in-the-Middle-2307.03172:11:101",
-        "paper:Lost-in-the-Middle-2307.03172:1:3",
+        "paper:RAG-Lewis-2005.11401:5:38",
         "paper:Lost-in-the-Middle-2307.03172:13:121"
       ],
       "retrieved_scores": [
+        0.1182,
+        0.1113,
         0.0915,
-        0.0681,
+        0.0648,
         0.0446
       ],
       "hit": null,
       "first_hit_rank": null,
       "reciprocal_rank": 0.0,
-      "answer": "根据现有资料无法回答该问题。资料内容为语言模型相关论文的正文与参考文献片段，未涉及2022年卡塔尔世界杯决赛的任何信息，缺少该赛事比分相关资料。",
+      "answer": "根据现有资料无法回答该问题。资料内容均为论文的参考文献列表及部分正文片段，未涉及2022年卡塔尔世界杯决赛的任何信息，缺少相关赛事资料。",
       "refused": true,
       "citations": [],
       "invalid_citations": [],

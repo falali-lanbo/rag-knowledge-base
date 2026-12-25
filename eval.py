@@ -28,7 +28,9 @@ from ingest import collection_name, get_client
 from query import (
     DEFAULT_CANDIDATE_K,
     DEFAULT_RERANK_CANDIDATE_K,
+    DEFAULT_RERANK_TOP_K,
     DEFAULT_RRF_K,
+    DEFAULT_VECTOR_WEIGHT,
     HybridRetriever,
     RerankRetriever,
     Retriever,
@@ -44,8 +46,8 @@ REPORT_PATH = EVAL_DIR / "report.md"
 
 GROUP_SPECS = {
     "G1": {"label": "纯向量 Top5", "retriever": "VectorRetriever", "top_k": 5},
-    "G2": {"label": "BM25 + 向量（RRF k=60）Top5", "retriever": "HybridRetriever", "top_k": 5},
-    "G3": {"label": "G2 Top5 + gte-rerank-v2 精排 Top3", "retriever": "RerankRetriever", "top_k": 3},
+    "G2": {"label": "BM25 + 向量（加权 RRF k=60）Top5", "retriever": "HybridRetriever", "top_k": 5},
+    "G3": {"label": "G2 Top20 + gte-rerank-v2 精排 Top5", "retriever": "RerankRetriever", "top_k": DEFAULT_RERANK_TOP_K},
 }
 REQUIRED_FIELDS = ("id", "question", "gold_answer", "gold_chunk_ids", "doc_type", "should_refuse")
 JUDGE_PROMPT = """你是严格的评测员。请对照【标准答案】判断【模型回答】是否正确回答了【问题】。
@@ -243,31 +245,42 @@ def summary_table_md(summary: dict) -> str:
             continue
         s = summary[gid]
         v = s["verdicts"]
+        recall = s["recall_hits"] / s["answerable_count"] if s["answerable_count"] else 0.0
+        accuracy = v["correct"] / s["answerable_count"] if s["answerable_count"] else 0.0
         lines.append(
-            f"| {gid} | {GROUP_SPECS[gid]['label']} | Top{s['top_k']} | {_pct(s['recall'])} ({s['recall_hits']}/{s['answerable_count']}) "
+            f"| {gid} | {GROUP_SPECS[gid]['label']} | Top{s['top_k']} | {_pct(recall)} ({s['recall_hits']}/{s['answerable_count']}) "
             f"| {s['mrr']:.4f} | {_pct(s['refusal_accuracy'])} | {_pct(s['false_refusal_rate'])} "
-            f"| {_pct(s['answer_accuracy'])}（{v['correct']}/{v['partial']}/{v['wrong']}） | {s['invalid_citations']} |"
+            f"| {_pct(accuracy)}（{v['correct']}/{v['partial']}/{v['wrong']}） | {s['invalid_citations']} |"
         )
     return "\n".join(lines)
 
 
 def build_report_md(config: dict, summary: dict, records: list[dict], questions: list[dict]) -> str:
     gids = [g for g in ("G1", "G2", "G3") if g in summary]
+    answerable = sum(1 for q in questions if not q["should_refuse"])
+    refusals = len(questions) - answerable
+    g2cfg = config["groups"]["G2"]
+    g3cfg = config["groups"]["G3"]
+    weight_note = (
+        f"向量权重 {g2cfg.get('vector_weight', 0.5)}、BM25 权重 {g2cfg.get('bm25_weight', 0.5)}，"
+        if "vector_weight" in g2cfg else ""
+    )
+    k_note = "、".join(f"{g} k={config['groups'][g]['top_k']}" for g in gids)
     lines: list[str] = [
         "# 检索对比评测报告（G1 / G2 / G3）",
         "",
         f"- 生成时间：{config['generated_at']}",
-        f"- 题库：`eval/questions.json`，共 {config['question_count']} 题（资料内 17 + 资料外 3）",
-        f"- 向量模型：{config['embedding_model']}（{config['embedding_dim']} 维）；生成模型：{config['llm_model']}；精排模型：{config['groups']['G3']['rerank_model']}",
+        f"- 题库：`eval/questions.json`，共 {config['question_count']} 题（资料内 {answerable} + 资料外 {refusals}）",
+        f"- 向量模型：{config['embedding_model']}（{config['embedding_dim']} 维）；生成模型：{config['llm_model']}；精排模型：{g3cfg['rerank_model']}",
         f"- 切片：chunk_size={config['chunk_size']} 字符、overlap={config['chunk_overlap']}；集合 `{config['collection']}` 共 {config['chunk_count']} 条",
-        f"- 融合口径：G2 使用 RRF（k={config['groups']['G2']['rrf_k']}，向量 / BM25 各取 Top{config['groups']['G2']['candidate_k']} 候选）；G3 对 G2 Top5 精排取 Top3",
-        "- 指标口径：Recall@k 与 MRR 只在资料内 17 题上计算，k 为各组送入生成的片段数（G1/G2 k=5，G3 k=3）；答案准确率由 DeepSeek 对照标准答案自动判定（`results.json` 保留 `human_verdict` 供人工复核）",
+        f"- 融合口径：G2 使用固定权重 RRF（k={g2cfg['rrf_k']}，{weight_note}两路各取 Top{g2cfg['candidate_k']} 候选）；G3 对 G2 Top{g3cfg['candidate_k']} 精排取 Top{g3cfg['top_k']}",
+        f"- 指标口径：Recall@k 与 MRR 只在资料内 {answerable} 题上计算，k 为各组送入生成的片段数（{k_note}）；答案准确率由 DeepSeek 对照标准答案自动判定（`results.json` 保留 `human_verdict` 供人工复核）",
         "",
         "## 1. 三组对比表",
         "",
         summary_table_md(summary),
         "",
-        "## 2. 分题检索明细（资料内 17 题，单元格为 gold 首个命中名次；✗ = 前 k 条未命中）",
+        f"## 2. 分题检索明细（资料内 {answerable} 题，单元格为 gold 首个命中名次；✗ = 前 k 条未命中）",
         "",
     ]
     header = "| 题号 | 类型 | 问题 | " + " | ".join(f"{g} 名次" for g in gids) + " |"
@@ -331,18 +344,19 @@ def build_config(questions: list[dict], groups: list[str], rerank_model: str) ->
             "G1": {"retriever": "VectorRetriever", "top_k": 5},
             "G2": {
                 "retriever": "HybridRetriever",
-                "fusion": "RRF",
+                "fusion": "weighted RRF",
                 "rrf_k": DEFAULT_RRF_K,
                 "candidate_k": DEFAULT_CANDIDATE_K,
+                "vector_weight": DEFAULT_VECTOR_WEIGHT,
+                "bm25_weight": round(1.0 - DEFAULT_VECTOR_WEIGHT, 4),
                 "top_k": 5,
-                "weight_reserved": 0.5,
             },
             "G3": {
                 "retriever": "RerankRetriever",
                 "base": "G2",
                 "rerank_model": rerank_model,
                 "candidate_k": DEFAULT_RERANK_CANDIDATE_K,
-                "top_k": 3,
+                "top_k": DEFAULT_RERANK_TOP_K,
             },
         },
     }

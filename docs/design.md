@@ -14,7 +14,7 @@
 |---|---|---|---|
 | 1 | Embedding 来源 | 生成用 DeepSeek，向量化用阿里云百炼 `text-embedding-v3`（1024 维），两者拆开 | DeepSeek 官方 API 只有对话模型，不提供 Embedding 接口 |
 | 2 | 笔记格式 | 论文库只收 PDF；笔记库只收 TXT / Markdown；Word（`.docx`/`.doc`）暂不支持 | 接入层与前端上传同步做后缀校验并给出提示 |
-| 3 | 融合策略 | 只做固定融合对比（纯向量 / BM25+向量 / +Rerank）；动态权重融合暂不实现 | 在 `HybridRetriever` 保留 `weight` 参数位 |
+| 3 | 融合策略 | 只做固定融合对比（纯向量 / BM25+向量 / +Rerank）；动态权重融合暂不实现 | G2 采用固定权重 RRF（向量 0.9 / BM25 0.1），`weight` 参数位保留给后续动态权重 |
 
 ### 1.1 Embedding 来源
 
@@ -33,10 +33,10 @@
 ### 1.3 检索与融合策略
 
 1. G1 纯向量检索 Top5（`VectorRetriever`）
-2. G2 BM25 + 向量混合 Top5（`HybridRetriever`，固定融合采用 RRF：`score(d) = Σ 1/(k + rank(d))`，`k=60`；向量与 BM25 两路各取 Top20 候选后合并计算）
-3. G3 在 G2 的 Top5 候选上加 Rerank 精排，取 Top3 送入生成（`RerankRetriever`，精排模型为阿里云百炼 `gte-rerank-v2`）
+2. G2 BM25 + 向量混合 Top5（`HybridRetriever`，固定权重 RRF：`score(d) = 0.9/(k + rank_vec(d)) + 0.1/(k + rank_bm25(d))`，`k=60`；向量与 BM25 两路各取 Top50 候选后合并计算）
+3. G3 在 G2 排序结果上取 Top20 候选加 Rerank 精排，取 Top5 送入生成（`RerankRetriever`，精排模型为阿里云百炼 `gte-rerank-v2`）
 
-动态权重（按查询或 `doc_type` 自适应调整混合权重）只在 `HybridRetriever` 留一个可传入权重的参数位（`weight: float = 0.5`，固定值），当前不参与计算。BM25 与 Rerank 只在 `query.py` 的 `HybridRetriever` / `RerankRetriever` 内实现，界面与生成层不感知具体检索算法。
+`HybridRetriever` 的 `weight` 参数表示向量路固定权重（默认 `0.9`，BM25 路为 `1 - weight`）；按查询或 `doc_type` 自适应调整权重的动态权重暂不实现，该参数位保留为后续接入点。BM25 与 Rerank 只在 `query.py` 的 `HybridRetriever` / `RerankRetriever` 内实现，界面与生成层不感知具体检索算法。
 
 ## 2. 技术栈
 
@@ -107,7 +107,7 @@
 |---|---|---|
 | ① 数据接入层 | `ingest.load_document(path)`：PDF 逐页取文本；TXT/MD 取全文；`validate_suffix` 按口径校验后缀 | 新增格式只加 parser 分支（Word、表格、复杂版面） |
 | ② 索引构建层 | 固定长度切分 + 元数据 + 百炼 Embedding → ChromaDB | 语义/父子切分、表格转 Markdown |
-| ③ 检索召回层 | 纯向量 Top5，统一走 `Retriever` 接口 | `HybridRetriever`（BM25+向量，固定融合）、`RerankRetriever`、动态权重 |
+| ③ 检索召回层 | 纯向量 Top5，统一走 `Retriever` 接口 | `HybridRetriever`（BM25+向量，固定权重 RRF）、`RerankRetriever`（Top20 精排取 Top5）、动态权重 |
 | ④ 生成回答层 | 只依据资料作答、资料不足拒答、末尾标 `[chunk_id]` 引用 | 查询改写、意图路由、工具调用兜底、RAGAS 评估 |
 
 ### 6.1 Retriever 接口（唯一检索入口）
@@ -130,8 +130,8 @@ class Retriever(Protocol):
     def retrieve(self, query: str, top_k: int = 5) -> list[Chunk]: ...
 
 # VectorRetriever（G1）
-# HybridRetriever（G2，RRF k=60，weight 仅留口）
-# RerankRetriever（G3，gte-rerank-v2）
+# HybridRetriever（G2，固定权重 RRF，k=60，weight=0.9）
+# RerankRetriever（G3，G2 Top20 经 gte-rerank-v2 精排取 Top5）
 ```
 
 界面（`app.py`）与生成层只调用 `Retriever.retrieve`，不得直接操作 ChromaDB。
@@ -194,11 +194,11 @@ System Prompt 三条硬约束：
 | 组 | 检索方式 | 送入生成的片段 |
 |---|---|---|
 | G1 | `VectorRetriever` 纯向量检索 | Top5 |
-| G2 | `HybridRetriever` BM25 + 向量，RRF 固定融合（k=60，两路各取 Top20 候选） | Top5 |
-| G3 | `RerankRetriever`：G2 的 Top5 候选经百炼 `gte-rerank-v2` 精排 | Top3 |
+| G2 | `HybridRetriever` BM25 + 向量，固定权重 RRF（k=60，向量权重 0.9、BM25 权重 0.1，两路各取 Top50 候选） | Top5 |
+| G3 | `RerankRetriever`：G2 排序结果取 Top20 候选，经百炼 `gte-rerank-v2` 精排 | Top5 |
 
 - 指标（`eval.py` 计算，逐题明细见 `eval/results.json`）：
-  - **Recall@k**：资料内题中，`gold_chunk_ids` 至少有 1 个出现在该组送入生成的列表中的题目比例；k 取该组送入生成的片段数（G1/G2 为 5，G3 为 3，报告中注明）。
+  - **Recall@k**：资料内题中，`gold_chunk_ids` 至少有 1 个出现在该组送入生成的列表中的题目比例；k 取该组送入生成的片段数（三组均为 5，报告中注明）。
   - **MRR**：资料内题中首个命中 gold 的倒数排名（第 1 位记 1、第 2 位记 1/2……未命中记 0）的平均值。
   - **拒答正确率**：资料外题中被判定为拒答的比例；**误拒率**：资料内题中被拒答的比例。
   - **答案准确率**：资料内题由 DeepSeek 对照 `gold_answer` 自动判定“正确 / 部分正确 / 错误”，正确率 = 正确题数 / 资料内题数；自动判定保留人工复核位（改 `results.json` 中 `human_verdict` 字段即可）。

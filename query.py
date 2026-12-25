@@ -1,7 +1,7 @@
 r"""在线检索与问答：Retriever 接口 + VectorRetriever + DeepSeek 生成 + 引用校验。
 
-HybridRetriever（G2：BM25 + 向量 RRF 固定融合，k=60）、
-RerankRetriever（G3：百炼 gte-rerank-v2 对 G2 Top5 候选精排取 Top3）。
+HybridRetriever（G2：BM25 + 向量固定权重 RRF，k=60，向量 0.9 / BM25 0.1）、
+RerankRetriever（G3：百炼 gte-rerank-v2 对 G2 Top20 候选精排取 Top5）。
 
 用法（在项目根目录）：
     .venv\Scripts\python.exe query.py "RAGAS 从哪几个维度评估 RAG 系统？"
@@ -40,11 +40,12 @@ CITATION_RE = re.compile(r"\[([A-Za-z]+:[^\[\]\s][^\[\]]*)\]")
 
 # 评测口径（docs/design.md §1.3 / §9）
 DEFAULT_RRF_K = 60          # RRF 常数 k
-DEFAULT_CANDIDATE_K = 20    # G2 中向量 / BM25 各自进入融合的候选数
+DEFAULT_CANDIDATE_K = 50    # G2 中向量 / BM25 各自进入融合的候选数
+DEFAULT_VECTOR_WEIGHT = 0.9 # G2 固定权重 RRF 中向量路的权重（BM25 路为 1 - weight）
 DEFAULT_RERANK_MODEL = "gte-rerank-v2"
 DEFAULT_RERANK_URL = "https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank"
-DEFAULT_RERANK_CANDIDATE_K = 5  # G3 精排候选数（G2 的 Top5）
-DEFAULT_RERANK_TOP_K = 3        # G3 送入生成的片段数
+DEFAULT_RERANK_CANDIDATE_K = 20 # G3 精排候选数（G2 排序结果的 Top20）
+DEFAULT_RERANK_TOP_K = 5        # G3 送入生成的片段数
 CJK_RE = re.compile(r"[\u4e00-\u9fff]+")
 ASCII_TOKEN_RE = re.compile(r"[a-z0-9]+(?:[-_.][a-z0-9]+)*")
 
@@ -193,22 +194,25 @@ class _Bm25Index:
 
 
 class HybridRetriever:
-    """G2：BM25 + 向量固定融合（RRF，score(d) = Σ 1/(k + rank(d))，k=60）。
+    """G2：BM25 + 向量固定权重 RRF（k=60，向量 0.9 / BM25 0.1）。
 
-    - 向量路与 BM25 路各召回 candidate_k（默认 20）个候选，合并后按 RRF 打分排序取 top_k；
-    - weight 只是给“动态权重融合”预留的参数位（默认固定 0.5），当前不参与计算；
+    - 向量路与 BM25 路各召回 candidate_k（默认 50）个候选，合并后按加权 RRF 打分排序取 top_k；
+      score(d) = weight/(k + rank_vec(d)) + (1 - weight)/(k + rank_bm25(d))，weight 固定为 0.9；
+    - weight 是向量路权重，当前为固定值；按查询 / doc_type 自适应调整的动态权重暂不实现；
     - 返回的 Chunk.score 为 RRF 融合分（不是余弦相似度）。
     """
 
     def __init__(
         self,
         vector: VectorRetriever | None = None,
-        weight: float = 0.5,
+        weight: float = DEFAULT_VECTOR_WEIGHT,
         rrf_k: int = DEFAULT_RRF_K,
         candidate_k: int = DEFAULT_CANDIDATE_K,
     ):
+        if not 0.0 <= weight <= 1.0:
+            raise ValueError("weight 必须在 0~1 之间")
         self._vector = vector or VectorRetriever()
-        self.weight = weight  # 留口：动态权重，当前固定值不参与计算
+        self.weight = weight  # 向量路固定权重（BM25 路权重为 1 - weight）
         self._rrf_k = rrf_k
         self._candidate_k = candidate_k
         self._bm25 = _Bm25Index(self._vector.collection)
@@ -225,14 +229,14 @@ class HybridRetriever:
 
         fused: dict[str, dict] = {}
 
-        def _add(chunk: Chunk, rank: int) -> None:
+        def _add(chunk: Chunk, rank: int, weight: float) -> None:
             entry = fused.setdefault(chunk.chunk_id, {"chunk": chunk, "score": 0.0})
-            entry["score"] += 1.0 / (self._rrf_k + rank)
+            entry["score"] += weight / (self._rrf_k + rank)
 
         for rank, chunk in enumerate(vector_hits, start=1):
-            _add(chunk, rank)
+            _add(chunk, rank, self.weight)
         for rank, chunk in enumerate(bm25_hits, start=1):
-            _add(chunk, rank)
+            _add(chunk, rank, 1.0 - self.weight)
 
         ordered = sorted(fused.values(), key=lambda e: (-e["score"], e["chunk"].chunk_id))
         result: list[Chunk] = []
@@ -245,7 +249,7 @@ class HybridRetriever:
 
 
 class RerankRetriever:
-    """G3：对底层检索器（默认 G2 HybridRetriever）的 Top5 候选调用百炼 gte-rerank-v2 精排，取 Top3。
+    """G3：对底层检索器（默认 G2 HybridRetriever）的 Top20 候选调用百炼 gte-rerank-v2 精排，取 Top5。
 
     - 复用 DASHSCOPE_API_KEY（不新增密钥变量）；接口：DashScope text-rerank；
     - 返回的 Chunk.score 为 rerank 相关性分数（0~1）。

@@ -1,40 +1,40 @@
 # 检索对比评测报告（G1 / G2 / G3）
 
-- 生成时间：2026-12-24 12:53:05
+- 生成时间：2026-12-25 12:51:43
 - 题库：`eval/questions.json`，共 20 题（资料内 17 + 资料外 3）
 - 向量模型：text-embedding-v3（1024 维）；生成模型：deepseek-chat；精排模型：gte-rerank-v2
 - 切片：chunk_size=500 字符、overlap=50；集合 `rag_kb` 共 775 条
-- 融合口径：G2 使用 RRF（k=60，向量 / BM25 各取 Top20 候选）；G3 对 G2 Top5 精排取 Top3
-- 指标口径：Recall@k 与 MRR 只在资料内 17 题上计算，k 为各组送入生成的片段数（G1/G2 k=5，G3 k=3）；答案准确率由 DeepSeek 对照标准答案自动判定（`results.json` 保留 `human_verdict` 供人工复核）
+- 融合口径：G2 使用固定权重 RRF（k=60，向量权重 0.9、BM25 权重 0.1，两路各取 Top50 候选）；G3 对 G2 Top20 精排取 Top5
+- 指标口径：Recall@k 与 MRR 只在资料内 17 题上计算，k 为各组送入生成的片段数（G1 k=5、G2 k=5、G3 k=5）；答案准确率由 DeepSeek 对照标准答案自动判定（`results.json` 保留 `human_verdict` 供人工复核）
 
 ## 1. 三组对比表
 
 | 组 | 检索方式 | 送入生成 | Recall@k | MRR | 拒答正确率 | 误拒率 | 答案准确率（正确/部分/错误） | 非法引用 |
 |---|---|---|---|---|---|---|---|---|
-| G1 | 纯向量 Top5 | Top5 | 70.6% (12/17) | 0.6765 | 100.0% | 11.8% | 82.3%（14/1/2） | 0 |
-| G2 | BM25 + 向量（RRF k=60）Top5 | Top5 | 76.5% (13/17) | 0.5353 | 100.0% | 11.8% | 88.2%（15/0/2） | 0 |
-| G3 | G2 Top5 + gte-rerank-v2 精排 Top3 | Top3 | 76.5% (13/17) | 0.7059 | 100.0% | 5.9% | 76.5%（13/3/1） | 0 |
+| G1 | 纯向量 Top5 | Top5 | 70.6% (12/17) | 0.6765 | 100.0% | 17.6% | 76.5%（13/1/3） | 0 |
+| G2 | BM25 + 向量（加权 RRF k=60）Top5 | Top5 | 82.4% (14/17) | 0.6265 | 100.0% | 5.9% | 88.2%（15/1/1） | 0 |
+| G3 | G2 Top20 + gte-rerank-v2 精排 Top5 | Top5 | 88.2% (15/17) | 0.7471 | 100.0% | 0.0% | 94.1%（16/0/1） | 0 |
 
 ## 2. 分题检索明细（资料内 17 题，单元格为 gold 首个命中名次；✗ = 前 k 条未命中）
 
 | 题号 | 类型 | 问题 | G1 名次 | G2 名次 | G3 名次 |
 |---|---|---|---|---|---|
-| Q01 | paper | RAGAS 评估框架里 faithfulness、answer relevance 和 context relevance 分别指什么？ | 1 | ✗ | ✗ |
+| Q01 | paper | RAGAS 评估框架里 faithfulness、answer relevance 和 context relevance 分别指什么？ | 1 | 2 | 5 |
 | Q02 | paper | RAGAS 从哪几个维度评估 RAG 系统？ | ✗ | ✗ | ✗ |
-| Q03 | paper | RAGAS 论文里的 WikiEval 数据集是怎么构建的？ | 1 | ✗ | ✗ |
-| Q04 | paper | RAG 综述把 RAG 的发展划分成哪三个阶段？ | ✗ | 2 | 1 |
+| Q03 | paper | RAGAS 论文里的 WikiEval 数据集是怎么构建的？ | 1 | 4 | 2 |
+| Q04 | paper | RAG 综述把 RAG 的发展划分成哪三个阶段？ | ✗ | 5 | 1 |
 | Q05 | paper | RAG 综述里 Reranking（重排）是什么？它有哪些常见的实现方式？ | 1 | 1 | 1 |
-| Q06 | paper | RAG 综述指出 Naive RAG 在查询方面有什么主要挑战？ | 1 | 5 | 1 |
+| Q06 | paper | RAG 综述指出 Naive RAG 在查询方面有什么主要挑战？ | 1 | 1 | 1 |
 | Q07 | paper | Self-RAG 引入的 reflection tokens 有哪两类？ | 1 | 1 | 1 |
-| Q08 | paper | RAG 论文中 RAG-Sequence 和 RAG-Token 两种模型的区别是什么？ | 1 | 2 | 1 |
-| Q09 | paper | DPR 训练时采用的 in-batch negatives 是什么思路？ | ✗ | 5 | 2 |
-| Q10 | paper | DPR 论文里 DPR 与 BM25 的检索效果对比结果如何？ | 2 | 5 | 1 |
+| Q08 | paper | RAG 论文中 RAG-Sequence 和 RAG-Token 两种模型的区别是什么？ | 1 | 1 | 1 |
+| Q09 | paper | DPR 训练时采用的 in-batch negatives 是什么思路？ | ✗ | ✗ | 2 |
+| Q10 | paper | DPR 论文里 DPR 与 BM25 的检索效果对比结果如何？ | 2 | 2 | 1 |
 | Q11 | paper | Lost in the Middle 论文发现语言模型在使用长上下文时，关键信息的位置会带来什么影响？ | ✗ | ✗ | ✗ |
 | Q12 | note | 我的 RAG 入门笔记里说 RAG 和微调有什么区别？ | 1 | 1 | 1 |
 | Q13 | note | 向量库与切片笔记里 chunk_size 和 overlap 设成多少？为什么要重叠？ | 1 | 1 | 1 |
 | Q14 | note | 向量库与切片笔记里的元数据有哪四个字段？chunk_id 是怎么拼出来的？ | 1 | 1 | 1 |
 | Q15 | note | 检索与重排学习笔记里 BM25 的三个要素是什么？ | 1 | 1 | 1 |
-| Q16 | note | 检索与重排学习笔记里 RRF 的公式是什么？k 一般取多少？ | ✗ | 2 | 2 |
+| Q16 | note | 检索与重排学习笔记里 RRF 的公式是什么？k 一般取多少？ | ✗ | 5 | 2 |
 | Q17 | note | 评测指标速记里 Recall@k 和 MRR 是怎么定义的？ | 1 | 1 | 1 |
 
 ## 3. 资料外题拒答情况
