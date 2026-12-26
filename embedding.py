@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import time
+from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -36,6 +37,12 @@ def _embedding_dim() -> int:
     if dim <= 0:
         raise RuntimeError(f"EMBEDDING_DIM 必须为正整数: {dim}")
     return dim
+
+
+@lru_cache(maxsize=4)
+def _get_client(api_key: str, base_url: str) -> OpenAI:
+    """按密钥与地址复用 OpenAI 兼容客户端，避免每次 embedding 调用重新创建。"""
+    return OpenAI(api_key=api_key, base_url=base_url)
 
 
 def _embed_batch(client: OpenAI, model: str, dim: int, batch: list[str]) -> list[list[float]]:
@@ -70,10 +77,7 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
         return []
     if any(not text.strip() for text in texts):
         raise ValueError("embed_texts 不接受空文本")
-    client = OpenAI(
-        api_key=_require_env("DASHSCOPE_API_KEY"),
-        base_url=_require_env("EMBEDDING_BASE_URL"),
-    )
+    client = _get_client(_require_env("DASHSCOPE_API_KEY"), _require_env("EMBEDDING_BASE_URL"))
     model = _require_env("EMBEDDING_MODEL")
     dim = _embedding_dim()
     vectors: list[list[float]] = []

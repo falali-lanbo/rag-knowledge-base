@@ -165,6 +165,7 @@ def run_one(group: str, retriever: Retriever, q: dict, top_k: int) -> dict:
         "group": group,
         "id": q["id"],
         "question": q["question"],
+        "search_query": result.search_query,
         "doc_type": q.get("doc_type"),
         "should_refuse": bool(q["should_refuse"]),
         "gold_chunk_ids": gold,
@@ -271,6 +272,7 @@ def build_report_md(config: dict, summary: dict, records: list[dict], questions:
         "",
         f"- 生成时间：{config['generated_at']}",
         f"- 题库：`eval/questions.json`，共 {config['question_count']} 题（资料内 {answerable} + 资料外 {refusals}）",
+        f"- 查询改写：{config.get('query_rewrite', '未启用')}",
         f"- 向量模型：{config['embedding_model']}（{config['embedding_dim']} 维）；生成模型：{config['llm_model']}；精排模型：{g3cfg['rerank_model']}",
         f"- 切片：chunk_size={config['chunk_size']} 字符、overlap={config['chunk_overlap']}；集合 `{config['collection']}` 共 {config['chunk_count']} 条",
         f"- 融合口径：G2 使用固定权重 RRF（k={g2cfg['rrf_k']}，{weight_note}两路各取 Top{g2cfg['candidate_k']} 候选）；G3 对 G2 Top{g3cfg['candidate_k']} 精排取 Top{g3cfg['top_k']}",
@@ -339,6 +341,7 @@ def build_config(questions: list[dict], groups: list[str], rerank_model: str) ->
         "chunk_overlap": 50,
         "question_count": len(questions),
         "questions_file": "eval/questions.json",
+        "query_rewrite": "DeepSeek 关键词扩展（原问题 + 补充关键词，失败回退原问题）",
         "judge": "DeepSeek 自动对照 gold_answer 判定（正确/部分正确/错误），results.json 保留 human_verdict 人工复核位",
         "groups": {
             "G1": {"retriever": "VectorRetriever", "top_k": 5},

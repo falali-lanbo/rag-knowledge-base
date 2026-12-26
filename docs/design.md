@@ -15,6 +15,7 @@
 | 1 | Embedding 来源 | 生成用 DeepSeek，向量化用阿里云百炼 `text-embedding-v3`（1024 维），两者拆开 | DeepSeek 官方 API 只有对话模型，不提供 Embedding 接口 |
 | 2 | 笔记格式 | 论文库只收 PDF；笔记库只收 TXT / Markdown；Word（`.docx`/`.doc`）暂不支持 | 接入层与前端上传同步做后缀校验并给出提示 |
 | 3 | 融合策略 | 只做固定融合对比（纯向量 / BM25+向量 / +Rerank）；动态权重融合暂不实现 | G2 采用固定权重 RRF（向量 0.9 / BM25 0.1），`weight` 参数位保留给后续动态权重 |
+| 4 | 查询改写 | 检索前用 DeepSeek 生成补充关键词，与原问题拼成检索查询（`原问题 + 关键词`），改写失败时回退原问题 | 三组共用同一查询，保证对比公平；提示词在 `query.py`，不改变题库与标准答案 |
 
 ### 1.1 Embedding 来源
 
@@ -38,12 +39,14 @@
 
 `HybridRetriever` 的 `weight` 参数表示向量路固定权重（默认 `0.9`，BM25 路为 `1 - weight`）；按查询或 `doc_type` 自适应调整权重的动态权重暂不实现，该参数位保留为后续接入点。BM25 与 Rerank 只在 `query.py` 的 `HybridRetriever` / `RerankRetriever` 内实现，界面与生成层不感知具体检索算法。
 
+查询扩展（`query.py` 的 `build_search_query`）：对用户问题调用 DeepSeek 生成中英文补充关键词（如 Q02 补充 faithfulness / answer relevance / context relevance），与**原问题**拼接后交给 `Retriever.retrieve`，避免只用改写结果造成语义漂移；改写调用失败时回退原问题继续检索。三组检索共用同一 `search_query`，评测记录在 `eval/results.json` 的 `search_query` 字段，评测配置记录 `query_rewrite` 开关说明。
+
 ## 2. 技术栈
 
 | 环节 | 选型 | 说明 |
 |---|---|---|
 | 语言 | Python 3.10+ | — |
-| 前端 | Streamlit | 侧边栏“论文库上传 / 笔记库上传”两个入口 + 主区聊天框 |
+| 前端 | Streamlit | 侧边栏“论文库上传 / 笔记库上传”两个入口 + 检索设置（检索方式 G1/G2/G3 默认 G3、查询改写开关）+ 主区聊天框（流式回答、引用卡片） |
 | 编排 | LangChain | 文档加载、切分、检索器装配的胶水 |
 | 向量库 | ChromaDB（`PersistentClient`，本地目录持久化） | 数据目录 `data/chroma/`，零运维 |
 | 生成 | DeepSeek `deepseek-chat` | 云端 API |
@@ -107,8 +110,8 @@
 |---|---|---|
 | ① 数据接入层 | `ingest.load_document(path)`：PDF 逐页取文本；TXT/MD 取全文；`validate_suffix` 按口径校验后缀 | 新增格式只加 parser 分支（Word、表格、复杂版面） |
 | ② 索引构建层 | 固定长度切分 + 元数据 + 百炼 Embedding → ChromaDB | 语义/父子切分、表格转 Markdown |
-| ③ 检索召回层 | 纯向量 Top5，统一走 `Retriever` 接口 | `HybridRetriever`（BM25+向量，固定权重 RRF）、`RerankRetriever`（Top20 精排取 Top5）、动态权重 |
-| ④ 生成回答层 | 只依据资料作答、资料不足拒答、末尾标 `[chunk_id]` 引用 | 查询改写、意图路由、工具调用兜底、RAGAS 评估 |
+| ③ 检索召回层 | G1 纯向量 / G2 BM25+向量加权 RRF / G3 精排，界面与 CLI 默认 G3，统一走 `Retriever` 接口 | 动态权重融合 |
+| ④ 生成回答层 | 查询扩展（DeepSeek 关键词）+ 只依据资料作答、资料不足拒答、末尾标 `[chunk_id]` 引用、流式生成 | 意图路由、工具调用兜底、RAGAS 评估 |
 
 ### 6.1 Retriever 接口（唯一检索入口）
 
@@ -139,7 +142,7 @@ class Retriever(Protocol):
 ## 7. 核心链路
 
 - 离线：`文档 → 解析 → 切块 → 打元数据 → 百炼 Embedding → ChromaDB`
-- 在线：`问题 → 百炼 Embedding → ChromaDB Top5 → 拼 Prompt → DeepSeek → 答案 + [chunk_id] 引用`
+- 在线：`问题 → 查询扩展（DeepSeek 关键词，失败回退）→ Retriever.retrieve → 拼 Prompt → DeepSeek（流式）→ 引用校验 → 答案 + [chunk_id] 引用`
 
 System Prompt 三条硬约束：
 
@@ -147,7 +150,14 @@ System Prompt 三条硬约束：
 2. 资料不足以回答时，明确回答“根据现有资料无法回答该问题”，并说明缺少什么；
 3. 答案末尾按 `[chunk_id]` 标注实际使用的引用切片，不得编造 ID。
 
-前端展示引用时，把 `[chunk_id]` 解析为「文件名 · 第 N 页（论文）/ 笔记文档（笔记）· chunk_id」，让演示一眼能看懂。
+前端展示引用时，把 `[chunk_id]` 解析为引用卡片：标题为「文件名 · 第 N 页（论文）/ 笔记文档（笔记）」，附切片摘要与 `chunk_id`，让演示一眼能看懂；同时给出 `source_name` 与 `page_num`。
+
+界面与 CLI 的交互口径（`app.py` / `query.py`）：
+
+- 检索方式可切换 G1 / G2 / G3，**默认 G3**（`build_retriever` 工厂统一构造，界面按选项缓存实例）；
+- 查询改写默认开启，界面提供开关、CLI 提供 `--no-rewrite`；
+- 回答流式输出：`query.py` 的 `answer_question_stream` 依次产出 `search_query`、`chunks`、`delta`、`result` 事件，Streamlit 与 CLI 逐段展示，结束后再按最终答案与引用校验结果渲染；`--no-stream` 可关闭 CLI 流式；
+- 界面展示「检索方式」标注与「检索查询（原问题 + 关键词）」折叠区，引用卡片默认展开。
 
 ### 7.1 引用校验与拒答后处理
 
@@ -156,7 +166,7 @@ System Prompt 三条硬约束：
 - 引用只认带 `doc_type` 前缀的 `[chunk_id]`（如 `[paper:...]`、`[note:...]`），避免误伤正文中的普通方括号；
 - 只保留本次检索结果中真实存在的 `chunk_id`；非法引用从文本中删除并记入 `invalid_citations`；
 - 正文中间的引用统一移出，合法引用按出现顺序去重后追加到答案末尾；
-- 命中拒答标记“根据现有资料无法回答”时视为拒答：清空引用并删除文本中的所有引用标记；
+- 拒答判定：仅当回答出现“根据现有资料无法回答”，且**没有任何合法引用**或该标记出现在**首句**（整条回答以拒答开篇）时，才视为拒答——清空引用并删除文本中的所有引用标记；若模型先给出带合法引用的部分回答、仅在末尾用该标记说明缺失细节，则按部分作答保留引用并统一移到末尾（避免 Q03 这类“部分作答”被整条误判为拒答）；
 - 非拒答但没有任何合法引用时，不用检索结果兜底，置 `citation_missing=True`，界面提示人工核对依据；
 - 界面展示引用时必须同时给出 `source_name` 与 `page_num`（由 `format_citation` 统一格式化）。
 
@@ -197,6 +207,7 @@ System Prompt 三条硬约束：
 | G2 | `HybridRetriever` BM25 + 向量，固定权重 RRF（k=60，向量权重 0.9、BM25 权重 0.1，两路各取 Top50 候选） | Top5 |
 | G3 | `RerankRetriever`：G2 排序结果取 Top20 候选，经百炼 `gte-rerank-v2` 精排 | Top5 |
 
+- 查询改写：`eval.py` 默认开启（调用 `answer_question(..., rewrite=True)`），三组共用同一 `search_query`，与界面 / CLI 默认一致；配置记录在 `eval/results.json` 的 `config.query_rewrite`。
 - 指标（`eval.py` 计算，逐题明细见 `eval/results.json`）：
   - **Recall@k**：资料内题中，`gold_chunk_ids` 至少有 1 个出现在该组送入生成的列表中的题目比例；k 取该组送入生成的片段数（三组均为 5，报告中注明）。
   - **MRR**：资料内题中首个命中 gold 的倒数排名（第 1 位记 1、第 2 位记 1/2……未命中记 0）的平均值。
@@ -210,4 +221,4 @@ System Prompt 三条硬约束：
 1. **检索策略深化**：动态权重融合检索，处理论文书面语与笔记口语的检索差异（`HybridRetriever` 已留 `weight` 参数位）。
 2. **复杂文档解析与高级切片**：Word/表格转 Markdown、语义或父子文档切分。
 3. **可信度评估体系**：引入 RAGAS 从相关性、忠实度、答案相关性三维量化，并单列失效分析。
-4. **向 Agentic RAG 演进**：查询改写、意图路由、工具调用兜底。
+4. **向 Agentic RAG 演进**：在现有查询改写基础上引入 HyDE、Multi-Query、意图路由与工具调用兜底。

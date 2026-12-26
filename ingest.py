@@ -36,6 +36,13 @@ SUFFIX_LABELS = {"paper": "论文库只收 .pdf", "note": "笔记库只收 .txt/
 DEFAULT_CHROMA_DIR = "./data/chroma"
 DEFAULT_COLLECTION = "rag_kb"
 UPSERT_BATCH = 64
+# 侧边栏统计缓存：键为 (集合名, 切片条数)，入库或重置集合时清空
+_STATS_CACHE: dict[tuple[str, int], dict] = {}
+
+
+def clear_stats_cache() -> None:
+    """清空统计缓存（集合内容变化后调用）。"""
+    _STATS_CACHE.clear()
 
 
 @dataclass
@@ -172,6 +179,7 @@ def get_collection(client, reset: bool = False):
         existing = [c if isinstance(c, str) else c.name for c in client.list_collections()]
         if name in existing:
             client.delete_collection(name)
+            clear_stats_cache()
             print(f"[reset] 已删除集合 {name}")
     try:
         return client.get_or_create_collection(
@@ -194,6 +202,7 @@ def upsert_chunks(collection, chunks: list[Chunk], embed_fn=embed_texts) -> int:
             embeddings=embeddings,
             metadatas=[chunk.metadata() for chunk in batch],
         )
+    clear_stats_cache()
     return len(chunks)
 
 
@@ -230,24 +239,45 @@ def ingest_all(reset: bool = False) -> int:
     return total_written
 
 
+def _stats_copy(stats: dict) -> dict:
+    return {
+        "collection": stats["collection"],
+        "count": stats["count"],
+        "by_type": dict(stats["by_type"]),
+        "by_source": dict(stats["by_source"]),
+    }
+
+
 def get_stats() -> dict:
-    """返回集合统计（给界面侧边栏用，界面不直接操作 ChromaDB）。"""
+    """返回集合统计（给界面侧边栏用，界面不直接操作 ChromaDB）。
+
+    按 (集合名, 切片条数) 做进程内缓存：Streamlit 每次交互都会重跑侧边栏，
+    缓存可避免重复读取全部元数据；入库 / 重置集合时由 clear_stats_cache 失效。
+    """
     client = get_client()
     name = collection_name()
     existing = [c if isinstance(c, str) else c.name for c in client.list_collections()]
     if name not in existing:
         return {"collection": name, "count": 0, "by_type": {}, "by_source": {}}
     collection = client.get_collection(name)
+    count = collection.count()
+    key = (name, count)
+    cached = _STATS_CACHE.get(key)
+    if cached is not None:
+        return _stats_copy(cached)
     data = collection.get(include=["metadatas"])
     metadatas = data.get("metadatas") or []
     by_type = Counter(m.get("doc_type") for m in metadatas if m)
     by_source = Counter(m.get("source_name") for m in metadatas if m)
-    return {
+    result = {
         "collection": name,
-        "count": collection.count(),
+        "count": count,
         "by_type": dict(by_type),
         "by_source": dict(sorted(by_source.items())),
     }
+    _STATS_CACHE.clear()
+    _STATS_CACHE[key] = result
+    return _stats_copy(result)
 
 
 def show_stats() -> None:
